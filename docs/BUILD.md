@@ -1,6 +1,6 @@
 # Build MECH★POP
 
-This checkout builds the **0.6.1 browser edition**. To reproduce the packaged **0.2.0 native preview, build 16**, use its release tag. [Native build 16](https://github.com/bhaisley/mech-pop/tree/v0.2.0-preview.16)
+This checkout builds the **0.7.0 browser edition**. To reproduce the packaged **0.2.0 native preview, build 16**, use its release tag. [Native build 16](https://github.com/bhaisley/mech-pop/tree/v0.2.0-preview.16)
 
 ## Requirements
 
@@ -13,9 +13,11 @@ The browser game is ready to serve from this checkout. The following toolchain i
 
 ## Run the browser game
 
-The 0.6.1 browser controls use the New Challengers simulation. For a four-seat room, both the `v0.6.0-web` and `v0.6.1-web` tags supply the matching authority.
+The 0.7.0 renderer uses the same New Challengers simulation and room authority as `v0.6.0-web` and `v0.6.1-web`. All lighting assets ship in the checkout. See the [renderer guide](RENDERING.md) to regenerate them or compare quality settings.
 
-Serve the `docs` directory from the repository root.
+From the repository root, `python3 tools/serve_browser.py` starts a local server and opens the game in your browser. The packaged web build includes the same launcher as **Play MECH POP.command**. Press Control-C in the terminal to stop it.
+
+To use a fixed port with Python's standard server, serve the `docs` directory from the repository root.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs

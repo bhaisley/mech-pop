@@ -4,9 +4,15 @@
 
 A colorful, four-player arena fighter built around **FIGHT → BREAK → STEAL → REBUILD → POP**. Knock a weapon loose, grab it, and turn it against its former owner. The mech you start with isn't the mech you finish with.
 
-**[Play MECH★POP in your browser](https://bhaisley.github.io/mech-pop/)** · [Download the Mac preview](https://github.com/bhaisley/mech-pop/releases/tag/v0.2.0-preview.16) · [Build from source](docs/BUILD.md)
+**[Play MECH★POP 0.7.0 online](https://bhaisley.github.io/mech-pop/)** · [Download the browser build](https://github.com/bhaisley/mech-pop/releases/tag/v0.7.0-web) · [Mac preview](https://github.com/bhaisley/mech-pop/releases/tag/v0.2.0-preview.16) · [Build from source](docs/BUILD.md)
 
 ## Browser edition
+
+**Studio Light · v0.7.0** brings changing reflections to armor, softer shadows underfoot, and a distinct lighting setup to the hangar and each of the eight arenas. Steal a weapon and its painted or brushed finish goes with it.
+
+[Compare all 12 mechs](https://bhaisley.github.io/mech-pop/studio-light/) or [drag the slider across Neon Alley](https://bhaisley.github.io/mech-pop/studio-light/#neon-alley) to see the same frame before and after the update.
+
+Open **Graphics** from the hangar or pause menu. **Auto** adjusts detail as you play. Choose **High** for the most detail, **Balanced** for a lighter HDR pass, or **Light** for slower devices. You can turn motion blur off independently. The game remembers your choices and follows the system’s reduced motion setting. [Rendering notes](docs/RENDERING.md)
 
 **New Challengers · v0.6.0.** Choose Rivet, Kite, Rook or Coda in the hangar for local matches, Friend Duels and private rooms. Stealing an arm gives you its special. Your chassis keeps its own movement and salvage traits.
 

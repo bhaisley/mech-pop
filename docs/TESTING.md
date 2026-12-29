@@ -2,6 +2,42 @@
 
 The **native 0.2.0 preview, build 16**, shipped with eight fighters, sixteen interchangeable equipment parts and five arenas. Its release tag preserves that native build’s source. The complete private development record also retains failed investigations and raw device diagnostics.
 
+## Studio Light browser release 0.7.0
+
+[Compare matched frames in the browser](https://bhaisley.github.io/mech-pop/studio-light/) or see the [rendering guide](RENDERING.md) for quality settings and lighting sources.
+
+### Play checks
+
+- Launched all eight arenas and selected all twelve mechs. In the one-handed WASD Practice Duel, Nova broke off Terra’s cannon, stole it, missed a shot deliberately, waited for the ready cue, turned and won with the stolen cannon. Replay reset the objective. The rematch, four-player match, shield counter, disc return, extra jumps, delayed strike, fullscreen and independent music and effects levels also passed.
+- Rendered all 2,028 combinations of chassis, arms and shells twice, including empty mounts. Both passes covered the 1,728 fully equipped combinations and all 24 part donors. Three.js reported 162 geometries, 21 textures and nine programs after each pass.
+- Two Chrome profiles played a Friend Duel. A third player could not claim an occupied seat. Peer input and host disconnect handling worked. The WebAssembly runtime, simulation pack and data catalog are unchanged from 0.6.1.
+- Cycled all quality tiers, reloaded saved preferences, toggled system reduced motion during play, restored lost WebGL contexts in both scenes and checked the no-float and WebGL 1 fallbacks. A macOS WKWebView rendered the hangar, all quality tiers, a Neon Alley fight, pause and resume. The bundled Three.js classic build emits its existing deprecation notice. WebGL 1 emits a legacy context notice.
+- Rebuilt all thirteen lighting textures from the seven recorded inputs and the procedural material recipes. Every output matched byte for byte. Individual render checks isolated the contribution of the environment, material maps, contact shading, shadows, reflections, atmosphere, bloom, occlusion and temporal resolve.
+- With jitter active on a fixed Skyport frame, temporal history reduced the mean frame-to-frame channel difference from 2.187 to 0.178 on an 8-bit scale over eight samples. On moving frames, shutter blur affected 26 of 28 samples. It had zero effect on a camera cut, with blur disabled or with system reduced motion enabled.
+
+### Frame timing
+
+Headless Chrome 159.0.8154.113 on macOS 27.3 used Metal through ANGLE on an Apple M5 Max. A recorded four-bot Skyport match supplied the same simulation frames to both renderers. Each run warmed up for 100 frames, then replayed 600 frames starting at frame 140 with one update per browser animation frame. The 0.6.1 and High rows each pool three runs. Water, Blossom and Foundry used separate arena replays. Stress added a shielded breaker hit and a Core Pop for each fighter every 22 frames on the presentation side.
+
+| Run | Draw buffer | Frames | Frame interval p95 (ms) | Over 20 ms | CPU p95 (ms) | GPU p95 (ms) | Draw calls p95 | Triangles p95 | Peak textures | Peak effects |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.6.1 | 1440 × 817 | 1800 | 16.7 | 0 | 1.7 | 2.324 | 163 | 151344 | 0 | 37 |
+| High | 1440 × 817 | 1800 | 16.8 | 1 | 2.6 | 4.511 | 295 | 301655 | 22 | 37 |
+| Balanced | 1440 × 817 | 600 | 16.7 | 0 | 2.4 | 2.563 | 293 | 301653 | 20 | 37 |
+| Light | 1360 × 772 | 600 | 16.7 | 1 | 2.4 | 2.045 | 227 | 229064 | 12 | 37 |
+| Stress | 1440 × 817 | 600 | 16.7 | 0 | 2.9 | 5.024 | 447 | 345869 | 22 | 96 |
+| High at 2× | 2742 × 1422 | 600 | 16.7 | 0 | 2.2 | 5.89 | 295 | 301655 | 22 | 37 |
+| Touch layout | 1224 × 497 | 600 | 16.7 | 0 | 2.2 | 4.642 | 293 | 301609 | 20 | 37 |
+| Tideglass | 1440 × 820 | 420 | 16.7 | 0 | 2.6 | 4.234 | 310 | 260479 | 23 | 33 |
+| Blossom | 1440 × 817 | 420 | 16.8 | 0 | 2.5 | 4.6 | 293 | 285307 | 23 | 25 |
+| Foundry | 1440 × 817 | 420 | 16.7 | 0 | 2.7 | 3.171 | 305 | 286825 | 23 | 24 |
+
+CPU measures frame preparation and submission. GPU time comes from WebGL timer queries every third frame with disjoint samples excluded. CPU and GPU can overlap. The frame interval includes browser scheduling and display pacing. The 2× run used a 1920 × 1080 CSS viewport subject to the High pixel budget.
+
+These measurements describe one Mac. Touch and gamepad inputs were simulated, including portrait and landscape layouts down to 320 CSS pixels wide. Test a physical phone or tablet, controller and lower-power integrated GPU before increasing the automatic quality budgets.
+
+To repeat the browser smoke test, use Node.js with Playwright and Chromium available to the test process. Serve the game, then run `node tests/test_browser_render.cjs http://127.0.0.1:8740/` with the actual game URL. The test samples the hangar and a Neon Alley fight, cycles graphics settings, verifies reduced motion and saved options, pauses and resumes, then repeats with floating-point targets unavailable. The full pass needs WebGL 2 with floating-point color targets. `MECH_POP_BROWSER` can point to an installed Chrome executable. Playwright is only needed for this test.
+
 ## Browser controls patch 0.6.1
 
 - Chrome opened the hangar in fullscreen, carried it into a match, and switched back from the arena and pause menu. A browser-initiated exit synchronized the two buttons.

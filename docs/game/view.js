@@ -8,26 +8,23 @@
   const battleMount = document.querySelector('#battle-mount');
   const fieldLabels = document.querySelector('#field-labels');
   const colors = ['#73dbff', '#ff8ca5', '#ffe478', '#98e6a9'];
-  const renderer = new T.WebGLRenderer({alpha: true, antialias: true, powerPreference: 'high-performance'});
+  const renderer = new T.WebGLRenderer({alpha: false, antialias: true, powerPreference: 'high-performance'});
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
   renderer.domElement.setAttribute('aria-hidden', 'true');
   const scene = new T.Scene(), camera = new T.OrthographicCamera(-3, 3, 2, -2, .1, 140);
   const vector = new T.Vector3(), target = new T.Vector3();
   const preview = new T.Group(), battle = new T.Group();
   scene.add(preview, battle);
-  scene.add(new T.HemisphereLight(0xf8fbff, 0x607280, 2));
-  const key = new T.DirectionalLight(0xfff5df, 2.4);
-  key.position.set(-3, 6, 4);
-  scene.add(key);
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = motionPreference.matches;
+  const pipeline = MechRenderer.create(renderer,scene,camera,reducedMotion);
+  let selectedStage = 'skyport';
   const box = new T.BoxGeometry(1, 1, 1), orb = new T.IcosahedronGeometry(1, 1);
   const loop = new T.TorusGeometry(1, .065, 5, 42), crystal = new T.OctahedronGeometry(1);
-  const shade = new T.CircleGeometry(1, 32);
-  const shades = new T.MeshBasicMaterial({color: 0x12243c, transparent: true, opacity: .26, depthWrite: false});
   const paint = new Map();
   function flat(color) {
     if (!paint.has(color))
-      paint.set(color, new T.MeshBasicMaterial({color, side: T.DoubleSide}));
+      paint.set(color, MechLighting.emissive(color));
     return paint.get(color);
   }
   function mesh(parent, geometry, material) {
@@ -35,36 +32,26 @@
     parent.add(result);
     return result;
   }
-  const stand = new T.Group();
+  const stand = MechArenas.turntable();
   preview.add(stand);
-  function disc(radius, height, y, color) {
-    const part = mesh(
-        stand, new T.CylinderGeometry(radius, radius * .97, height, 48),
-        new T.MeshStandardMaterial({color, metalness: .25, roughness: .53}));
-    part.position.y = y;
+  const casings = new Map();
+  function casing(parent,geometry,colour,lamp=0) {
+    const key = colour+'/'+lamp;
+    if (!casings.has(key)) casings.set(key, MechLighting.solid('prop',colour,lamp));
+    return MechLighting.physical(mesh(parent,geometry,casings.get(key)));
   }
-  disc(.98, .08, -.112, 0x172f4c);
-  disc(.95, .055, -.049, 0x56758a);
-  disc(.83, .009, -.017, 0x395571);
-  const turntableRing = mesh(stand, new T.TorusGeometry(.89, .012, 6, 72), flat(0x9cebf5));
-  turntableRing.rotation.x = Math.PI / 2;
-  turntableRing.position.y = -.017;
-  for (let i = 0; i < 16; i++) {
-    const a = i * Math.PI / 8, tick = mesh(stand, box, flat(i % 4 === 0 ? 0xf6d65e : 0x8faebc));
-    tick.position.set(Math.sin(a) * .78, -.009, Math.cos(a) * .78);
-    tick.scale.set(.014, .009, i % 4 === 0 ? .09 : .045);
-    tick.rotation.y = a;
-  }
-  const previewShadow = mesh(stand, shade, shades);
-  previewShadow.rotation.x = -Math.PI / 2;
-  previewShadow.scale.set(.68, .40, 1);
-  previewShadow.position.y = .001;
-  let model = null, previewId = '', yaw = 0, drag = null, mode = 'preview', width = 0, height = 0;
-  let arena = null, stage = null, duel = false, rects = [], fighters = [], labels = [], pickupLabels = [], shadows = [];
+  let model = null, previewId = '', yaw = 0, drag = null, mode = 'preview', width = 0, height = 0, density = 0;
+  let arena = null, stage = null, duel = false, rects = [], fighters = [], labels = [], pickupLabels = [];
+  const previewUnits = [];
+  let lastYaw = 0;
   let combatEffects = null;
+  motionPreference.addEventListener('change', event => {
+    reducedMotion = event.matches;
+    pipeline.setReducedMotion(reducedMotion);
+    combatEffects?.setReducedMotion(reducedMotion);
+  });
   let loose = new Map(), shots = new Map(), effects = [], frame = null, centerX = 0, centerY = 3.2, size = 13,
       shake = 0;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const releases = new Map();
 
   function mount(destination) {
@@ -75,11 +62,12 @@
   function resize() {
     const host = mode === 'preview' ? previewMount : battleMount;
     const w = host.clientWidth, h = host.clientHeight;
-    if (!w || !h || w === width && h === height)
+    if (!w || !h || w === width && h === height && density === devicePixelRatio)
       return;
+    density = devicePixelRatio;
     width = w;
     height = h;
-    renderer.setSize(w, h, false);
+    pipeline.resize(w,h);
   }
   function lens(h, x, y, tilt) {
     const w = h * width / Math.max(1, height);
@@ -97,9 +85,15 @@
       return;
     model?.dispose();
     model = MechModels.create(id);
+    previewUnits[0] = model;
+    pipeline.invalidate();
     preview.add(model.root);
     previewId = id;
     yaw = 0;
+  }
+  function previewStage(id) {
+    selectedStage = id;
+    if (mode === 'preview') pipeline.setScene(id,true);
   }
   previewMount.addEventListener('pointerdown', e => {
     if (drag !== null)
@@ -133,7 +127,6 @@
       f.dispose();
     battle.clear();
     fighters = [];
-    shadows = [];
     labels = [];
     pickupLabels = [];
     fieldLabels.replaceChildren();
@@ -143,6 +136,8 @@
     effects = [];
     frame = null;
     mode = 'preview';
+    pipeline.setScene(selectedStage,true);
+    pipeline.reset();
     battle.visible = false;
     preview.visible = true;
     mount(previewMount);
@@ -161,6 +156,8 @@
     effects = [];
     frame = null;
     mode = 'battle';
+    pipeline.setScene(config.stage,false);
+    pipeline.reset();
     duel = config.duel || config.friend;
     preview.visible = false;
     battle.visible = true;
@@ -178,12 +175,6 @@
       return f;
     });
     combatEffects = MechCombatEffects.create(battle, fighters, reducedMotion);
-    shadows = fighters.map(() => {
-      const s = mesh(battle, shade, shades);
-      s.rotation.x = -Math.PI / 2;
-      s.visible = false;
-      return s;
-    });
     labels = fighters.map((_, i) => {
       const label = document.createElement('span');
       label.className = 'player-mark';
@@ -231,7 +222,14 @@
         map.delete(uid);
       }
   }
-  const pickupOutline = new T.MeshBasicMaterial({color: 0xffe478, side: T.BackSide});
+  const pickupOutline = MechLighting.emissive(0xffd84a,2.45,T.BackSide);
+  // Only referenced by renderer.compile during the countdown. Dynamic spawns
+  // share these two shader programs regardless of colour or projectile shape.
+  const templates = new T.Group();
+  templates.visible = false;
+  casing(templates,orb,0x25afa7);
+  mesh(templates,box,pickupOutline);
+  scene.add(templates);
   const restRotation = new T.Quaternion().setFromEuler(new T.Euler(.08,.55,.30));
   const yawRotation = new T.Quaternion(), tumbleAngles = new T.Euler(0,0,0,'YXZ');
   const mountPosition = new T.Vector3(), mountRotation = new T.Quaternion(), mountScale = new T.Vector3();
@@ -310,16 +308,18 @@
     const move = catalog.moves[moveId], f = frame.fighters[owner];
     const color = catalog.parts[move?.weapon || f.weapon[0]]?.energy || catalog.mechs[f.id].energy;
     const root = new T.Group();
+    root.userData.radiance = new T.Color(color);
+    root.layers.enable(MechLighting.reflectionLayer);
     if (type === 'disc') {
       mesh(root,loop,flat(0xdafff8)).scale.set(.40,.25,.60);
       for (let i=0; i<3; i++) {
         const a = i*Math.PI*2/3;
-        const wing = mesh(root, crystal, flat(i ? color : 0xff7659));
+        const wing = casing(root, crystal, i ? color : 0xff7659);
         wing.position.set(Math.cos(a)*.2,Math.sin(a)*.14,.04);
         wing.rotation.z = a+.25;
         wing.scale.set(.25,.08,.07);
       }
-      const hub = mesh(root, orb, flat(0x25afa7));
+      const hub = casing(root, orb, 0x25afa7);
       hub.scale.set(.14,.14,.08);
     } else if (type === 'echo') {
       const [rx,ry] = move.radius;
@@ -334,10 +334,10 @@
       }
     } else if (type === 'rail' || type === 'cannon') {
       const rail = type === 'rail';
-      const shell = mesh(root, rail ? crystal : orb, flat(color));
+      const shell = casing(root, rail ? crystal : orb, color,.46);
       shell.scale.set(rail ? .38 : .47, rail ? .13 : .26, .20);
       const core = mesh(root, crystal, flat(0xfffbea));
-      core.position.set(.04, .02, .08);
+      core.position.set(.04, .02, .173);
       core.scale.set(rail ? .42 : .36, rail ? .058 : .13, .13);
       const tail = new T.Group();
       root.add(tail);
@@ -349,7 +349,7 @@
       streak.position.set(-.41, 0, .075);
       streak.scale.set(.42, rail ? .035 : .072, .06);
     } else if (type === 'repair') {
-      const hull = mesh(root, orb, flat(color));
+      const hull = casing(root, orb, color);
       hull.scale.set(.31, .17, .21);
       for (const s of [-1, 1]) {
         const rotor = mesh(root, loop, flat(0xffeafa));
@@ -372,12 +372,15 @@
         bead.scale.set(.115, .115, .10);
       }
     }
+    root.traverse(node => {
+      if (node.isMesh) node.layers.enable(MechLighting.reflectionLayer);
+    });
     return root;
   }
-  function effect(geometry, color, x, y, vx, vy, angle, sx, sy, life, spin = 0, gravity = 0) {
+  function effect(geometry, color, x, y, vx, vy, angle, sx, sy, life, spin = 0, gravity = 0, debris = false) {
     if (effects.length >= 96)
       return;
-    const node = mesh(battle, geometry, flat(color));
+    const node = debris ? casing(battle,geometry,color) : mesh(battle,geometry,flat(color));
     node.position.set(x, y, .68);
     node.rotation.z = angle;
     node.scale.set(sx, sy, .15);
@@ -435,6 +438,7 @@
       const source = data.fighters[e.source];
       const dir = Math.sign(x - (source?.x ?? e.x)/100) || source?.facing || 1;
       const energy = catalog.parts[source?.weapon[0]]?.energy || color;
+      pipeline.pulse(x,y,energy,e.breaker ? 4.2 : 2.3,e.breaker ? .17 : .11);
       const count = reducedMotion ? 3 : e.armored ? 6 : e.breaker ? 12 : 7;
       for (let i = 0; i < count; i++) {
         const arc = (i/(count-1)-.5)*(e.armored ? 2.9 : 2.2) + (Math.random()-.5)*.18;
@@ -449,16 +453,18 @@
     } else if (e.kind === 'part_pop' || e.kind === 'core_pop') {
       const ko = e.kind === 'core_pop', count = reducedMotion ? 3 : ko ? 10 : 7;
       const tint = ko ? color : catalog.parts[e.part]?.energy || '#ffe066';
+      pipeline.pulse(x,y,tint,ko ? 8.5 : 4.5,ko ? .31 : .19);
       for (let i = 0; i < count; i++) {
         const a = i/count*2*Math.PI + Math.random()*.24;
         const shell = !ko && i%3 === 0, speed = (ko ? 6 : 3.6)*(.63+Math.random()*.70);
         const flight = shell ? (ko ? .70 : .45) : .23+Math.random()*.24;
         effect(shell ? box : crystal, shell ? (i%2 ? '#334355' : catalog.mechs[f.id].color) :
             i%2 ? tint : '#fff3aa', x,y, Math.cos(a)*speed, Math.sin(a)*speed+(shell ? 1.5 : 0),
-            a, shell ? .28 : .38, shell ? .16 : .052, flight, shell ? 6*Math.sin(i+1) : 0, shell ? 9 : 2);
+            a, shell ? .28 : .38, shell ? .16 : .052, flight, shell ? 6*Math.sin(i+1) : 0, shell ? 9 : 2, shell);
       }
       shake = Math.max(shake, ko ? .24 : .13);
     } else if (e.kind === 'snap' || e.kind === 'repair' || e.kind === 'respawn') {
+      pipeline.pulse(x,y,color,2.2,.19);
       const count = reducedMotion ? 3 : 7, radius = e.kind === 'respawn' ? 1.28 : .84;
       for (let i = 0; i < count; i++) {
         const a = i/count*2*Math.PI, dx = Math.cos(a)*radius, dy = Math.sin(a)*radius;
@@ -604,17 +610,6 @@
         marker.style.top = ((1 - vector.y) * 50) + '%';
         marker.style.opacity = f.safe ? '.7' : '1';
       }
-      const shadow = shadows[i];
-      let below = -Infinity;
-      for (const [left, top, w] of rects)
-        if (f.x >= left && f.x <= left + w && y >= -top / 100 - .10)
-          below = Math.max(below, -top / 100);
-      shadow.visible = !f.dead && Number.isFinite(below);
-      if (shadow.visible) {
-        const k = clamp(1 - (y - below) * .09, .38, 1);
-        shadow.position.set(x, below + .014, z);
-        shadow.scale.set(.59 * k, .31 * k, 1);
-      }
     });
     combatEffects.update(t);
     for (const [uid, release] of releases)
@@ -661,6 +656,9 @@
     resize();
     if (width < 1 || height < 1)
       return;
+    const paused = Boolean(frame?.paused);
+    if (pipeline.idle(paused || (mode==='preview' && reducedMotion && yaw===lastYaw))) return;
+    lastYaw = yaw;
     if (mode === 'preview' && model) {
       const aspect = width / height, h = Math.max(3.08, 2.77 / (aspect * .66));
       const x = h * aspect * (aspect > 1.55 ? .177 : .162);
@@ -668,10 +666,11 @@
       stand.position.x = x;
       model.root.rotation.y = yaw;
       model.pose({time: reducedMotion ? 0 : time * .001, preview: true});
-      lens(h, 0, 1.19, .084);
+      lens(h, 0, 1.17, .176);
     } else
-      drawBattle(Math.min(.1, delta));
-    renderer.render(scene, camera);
+      drawBattle(paused ? 0 : Math.min(.1, delta));
+    pipeline.draw(time,delta,target,mode === 'preview' ? previewUnits : fighters,shots,paused);
   }
-  window.MechView = {hangar, choose, start, accept, draw, colors};
+  window.MechView = {hangar, choose, previewStage, start, accept, draw, colors,
+    graphics: pipeline.stats, setGraphics: pipeline.configure};
 })();

@@ -1,6 +1,11 @@
 {
-  "version": "0.6.0-web",
+  "version": "0.7.0-web",
   "asset_source_commit": "cce5d756702157450ed470ebf13f87c78d46b564",
+  "lighting_recipe": {
+    "source": "tools/bake_render_maps.py",
+    "sha256": "96160fbc0c4dc46e90dbedff0b6a1c87ccaa0dcefbe33c82a46c32adefb8d33a",
+    "inputs": "tools/render_inputs.sha256"
+  },
   "assets": [
     {
       "path": "art_source/characters/challengers/coda.png",
@@ -1594,6 +1599,123 @@
       "runtime": true,
       "sha256": "d6e1a5da26478679a2da817f07101624ee65c1335dc28b4152e8a42d1488c456",
       "bytes": 712460
+    },
+    {
+      "path": "docs/game/assets/lighting/alloy.webp",
+      "provider": "Procedural surface or light map",
+      "source": "tools/bake_render_maps.py",
+      "terms": "Original game content; no open-source license assigned",
+      "runtime": true,
+      "sha256": "09f624ad1fb0deece6465c161223f354d0953630453705c4dc3ac0b325d4b5bc",
+      "bytes": 111198
+    },
+    {
+      "path": "docs/game/assets/lighting/atmosphere.webp",
+      "provider": "Procedural surface or light map",
+      "source": "tools/bake_render_maps.py",
+      "terms": "Original game content; no open-source license assigned",
+      "runtime": true,
+      "sha256": "3f67a357928b657bcb6227b63ba4b515ea671859a40f7d317fb519565196b52c",
+      "bytes": 54304
+    },
+    {
+      "path": "docs/game/assets/lighting/aurora_relay.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "6ad0f9f8c49733a0a31bae0830eeec7388b5c25e255eb8bb4ba11427dcd648d7",
+      "bytes": 84596
+    },
+    {
+      "path": "docs/game/assets/lighting/blossom_core.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "388ea3e52c436a2b1b13aa11c364e49862c737eb0ddd1fddcb78df474f3d0a59",
+      "bytes": 74920
+    },
+    {
+      "path": "docs/game/assets/lighting/cinder_foundry.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "6a5c80c4e4342a91588a32ce149f97a61e57d240bfacab674bd2fb7bbfbf1d0e",
+      "bytes": 168666
+    },
+    {
+      "path": "docs/game/assets/lighting/deck.webp",
+      "provider": "Procedural surface or light map",
+      "source": "tools/bake_render_maps.py",
+      "terms": "Original game content; no open-source license assigned",
+      "runtime": true,
+      "sha256": "be45cb35177ac8d8550a7d113a8a1bf4a39dfd6cf069b06fe277c8957f4d7c34",
+      "bytes": 129474
+    },
+    {
+      "path": "docs/game/assets/lighting/enamel.webp",
+      "provider": "Procedural surface or light map",
+      "source": "tools/bake_render_maps.py",
+      "terms": "Original game content; no open-source license assigned",
+      "runtime": true,
+      "sha256": "42af3e895064efe6dc878263cedb2568c1933f0877a36bac616a6a5704423fd9",
+      "bytes": 114300
+    },
+    {
+      "path": "docs/game/assets/lighting/hangar.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "f168637d09e0b464d1ec9e61529fec1babec696e6795381f0ef017bc8f88641f",
+      "bytes": 79180
+    },
+    {
+      "path": "docs/game/assets/lighting/junk_fields.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "2db7cc4d4c65c628dbfc97cf98d894e9bab6a4ad40291db297fe1c13335cb57d",
+      "bytes": 102170
+    },
+    {
+      "path": "docs/game/assets/lighting/neon_alley.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "55f063de9fb9821646aabafce9e9b0ac129cd34a7613a7cad856267522220f57",
+      "bytes": 157684
+    },
+    {
+      "path": "docs/game/assets/lighting/reactor_ring.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "ea17cc759a10c53fde207f90a66137b42f83414e5a9394083d71298fb859d975",
+      "bytes": 138168
+    },
+    {
+      "path": "docs/game/assets/lighting/skyport.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "3696fa04261616f01b03561c82d9c2716fd77a074be0ba533c0f08df510bffad",
+      "bytes": 120118
+    },
+    {
+      "path": "docs/game/assets/lighting/tideglass_station.webp",
+      "provider": "GGX filtered Poly Haven HDRI and project lighting",
+      "source": "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+      "terms": "CC0 source panorama, project-specific grading and stage art",
+      "runtime": true,
+      "sha256": "09fcf4ddc473898c8040c08f894ab322562ddb524e64ab6526d6b84ff51d6870",
+      "bytes": 154792
     },
     {
       "path": "docs/game/assets/pilots/coda.webp",

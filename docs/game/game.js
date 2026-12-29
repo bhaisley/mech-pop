@@ -71,7 +71,7 @@
       resume();
       return;
     }
-    if ((dialogType === 'help' || dialogType === 'audio') && screen === 'battle') {
+    if (['help','audio','graphics'].includes(dialogType) && screen === 'battle') {
       if (dialogType === 'audio')
         sound.pause();
       showPauseMenu();
@@ -103,6 +103,59 @@
       sound.resume();
   }
   $('audio-button').onclick = showAudio;
+  const renderModes = {auto:'Auto', high:'High', balanced:'Balanced', light:'Light'};
+  function syncGraphics() {
+    if (dialogType !== 'graphics') return;
+    const state = view.graphics();
+    const quality = $('render-quality'), blur = $('motion-blur');
+    quality.disabled = !state.hdr;
+    quality.value = state.hdr ? state.quality : 'light';
+    blur.disabled = !state.temporal || state.reducedMotion;
+    blur.value = state.blur && !blur.disabled ? 'on' : 'off';
+    const feature = state.temporal ? 'HDR' : 'Direct';
+    text('graphics-status', renderModes[state.tier]+' · '+state.width+' × '+state.height+' · '+feature);
+    const info = {
+      auto:'Auto adjusts detail to keep combat smooth on this device.',
+      high:'High uses the sharpest shadows, reflections and full bloom.',
+      balanced:'Balanced keeps HDR lighting and temporal smoothing at a lower resolution.',
+      light:'Light keeps the material detail and skips the extra image effects.'
+    };
+    let detail = state.hdr ? info[state.quality] : 'This browser supports Light mode. HDR needs WebGL 2 with floating-point render targets.';
+    if (state.reducedMotion) detail += ' Reduced motion is on, so motion blur stays off.';
+    text('graphics-detail',detail);
+  }
+  function showGraphics() {
+    if (!view) return;
+    show('graphics','Graphics');
+    const settings = node('div',undefined,'graphics-settings');
+    function row(id,title,choices) {
+      const label = node('label',title), select = node('select');
+      select.id = id;
+      for (const [key,name] of Object.entries(choices)) option(select,name,key);
+      label.append(select);
+      settings.append(label);
+      select.onchange = () => {
+        const state = view.graphics();
+        view.setGraphics(select===quality ? select.value : state.quality, select===blur ? select.value==='on' : state.blur);
+        syncGraphics();
+      };
+      return select;
+    }
+    const quality = row('render-quality','Quality',renderModes);
+    const blur = row('motion-blur','Motion blur',{on:'On',off:'Off'});
+    const status = node('div'), detail = node('p');
+    status.id = 'graphics-status';
+    status.setAttribute('role','status');
+    detail.id = 'graphics-detail';
+    settings.append(status);
+    const back = action(screen==='battle' ? 'Back to match menu' : 'Back to hangar',closeDialog);
+    body.append(settings,detail,back);
+    syncGraphics();
+    (quality.disabled ? back : quality).focus();
+  }
+  $('graphics-button').disabled = !view;
+  $('graphics-button').onclick = showGraphics;
+  document.addEventListener('graphicschange',syncGraphics);
   for (const type of ['pointerdown', 'click', 'keydown'])
     document.addEventListener(type, () => sound.unlock(), {once: true, capture: true});
   function help() {
@@ -308,6 +361,7 @@
     view?.choose(id);
   }
   function setStage(id) {
+    view?.previewStage(id);
     stage = id;
     const name = stages[id].name;
     text('stage-name', name);
@@ -543,7 +597,7 @@
     fullscreen.className = 'secondary fullscreen-toggle';
     const status = node('p', '', 'display-status');
     status.setAttribute('role', 'status');
-    body.append(resumeButton, action('Controls', help), action('Audio', showAudio), fullscreen, status);
+    body.append(resumeButton, action('Controls', help), action('Graphics', showGraphics), action('Audio', showAudio), fullscreen, status);
     if (duel)
       body.append(action('Restart duel', () => launch(true, pickupTrial, contested)));
     body.append(action('Return to hangar', returnHangar));
@@ -733,7 +787,8 @@
         }
         break;
       case 'attack_active':
-        if ((e.special || e.attackId === 'zero_scope') && e.cue)
+        // Gate Bash is a special with the current chassis’s heavy attack cue.
+        if ((e.special || e.attackId === 'zero_scope') && e.cue && e.cue !== 'heavy' && e.cue !== 'light')
           sound.sound(e.cue, .75, pan, 2);
         else
           chassis(e.breaker ? 'heavy' : 'light', e.breaker ? .74 : .57, 2);
@@ -1232,6 +1287,15 @@
   window.addEventListener('blur', () => {
     controls.clear();
   });
+  document.addEventListener('webglcontextlost', event => {
+    if (!event.target.matches('#battle-mount canvas,#model-mount canvas')) return;
+    controls.clear();
+    if (screen==='battle' && !dialog.open) pause();
+    say('Graphics interrupted. Waiting for your browser to restore the display.');
+  },true);
+  document.addEventListener('webglcontextrestored', event => {
+    if (event.target.matches('#battle-mount canvas,#model-mount canvas')) say('Graphics restored.');
+  },true);
   setupRoster();
   setStage(stage);
   view?.hangar(roster[0]);

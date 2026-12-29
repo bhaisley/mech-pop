@@ -46,14 +46,14 @@
     },
     {
       "file": "docs/media/browser-hangar.webp",
-      "sha256": "e2fb27884d4d3bfcc140a88bdff64fdbbc1e6e74cc2ffbe6b7479b44cdc62c92",
-      "description": "Chrome capture of the 0.6.0 browser hangar with twelve selectable mechs.",
+      "sha256": "fb3265f2e043ee7f7aaff76369f910c43a9a8a3b1d0cd89b091bf3226844f856",
+      "description": "Chrome capture of the 0.7.0 hangar with Nova on the turntable, the twelve-mech roster and the Graphics menu button.",
       "retouched": false
     },
     {
       "file": "docs/media/browser-battle.webp",
-      "sha256": "01547dd8b8189074692967c7861dfaa793ae5941f23f7faf3bada4f31f618a0c",
-      "description": "Chrome capture of a four-bot Three.js match on Neon Alley with Nova, Kuren, Terra and Momo.",
+      "sha256": "d802130d857061523e2e41cd4fcf66fd3ae6b4b0c0c7609f4a3f098876891970",
+      "description": "Chrome capture from a 0.7.0 replay of Shadow, Lumi, Kai and Zero fighting on Neon Alley.",
       "retouched": false
     },
     {
@@ -97,5 +97,180 @@
       "native_binary_sha256": "7af21947254ea1fd8c2251c9c8a334bc6b0d13ff8f3df53ac12a4255a6b5fab4",
       "native_pack_sha256": "8fd125da6e3ec9ea736cda7e2cf3b5ec83960751512f2272863e9be13b0021ee"
     }
-  ]
+  ],
+  "studio_light": {
+    "browser_versions": [
+      "0.6.1-web",
+      "0.7.0-web"
+    ],
+    "source": "Chrome on macOS with Metal, matched camera and pose for each hangar pair and matched simulation frames for each arena pair.",
+    "edits": [
+      "Hide hangar labels and crop to the model for the close-ups",
+      "Resize hangar crops to 876 × 760",
+      "WebP encoding"
+    ],
+    "retouched": false,
+    "images": [
+      {
+        "file": "docs/studio-light/shots/nova-0.6.1.webp",
+        "sha256": "ea0f03fbf5d7ce57c82bad07d36295ec008efd6d81953bb91a97eb61df5dd4e9"
+      },
+      {
+        "file": "docs/studio-light/shots/nova-0.7.0.webp",
+        "sha256": "284985c17e9d8aff13115e58e96fbcd62e8ec53ff77c22d35db98e7f06563e2e"
+      },
+      {
+        "file": "docs/studio-light/shots/kuren-0.6.1.webp",
+        "sha256": "e18bd02c06a5aed40cd25e089e6343dfb83137f5036b7bafec4def272f6149c1"
+      },
+      {
+        "file": "docs/studio-light/shots/kuren-0.7.0.webp",
+        "sha256": "bd2179081c6360da5f2273b6b3fa7c8cb18a7f7afdc2b6da88689cf4aff081a5"
+      },
+      {
+        "file": "docs/studio-light/shots/terra-0.6.1.webp",
+        "sha256": "65dc0db691b4eb68cf6cac73d601c18cd13eb35cedd54b0b1454c0791bdd8200"
+      },
+      {
+        "file": "docs/studio-light/shots/terra-0.7.0.webp",
+        "sha256": "68b8b7bc2743498ac16ad205454ef80aab0f1797d94453dd4053bc2d84c510b7"
+      },
+      {
+        "file": "docs/studio-light/shots/momo-0.6.1.webp",
+        "sha256": "34809af9065ef5a03fda0831617821adbef971fca475729e32db8296bd7ed9b9"
+      },
+      {
+        "file": "docs/studio-light/shots/momo-0.7.0.webp",
+        "sha256": "8e7823462f2861834b90a8da753097a101be740ce0049d4f3b7c36709db269db"
+      },
+      {
+        "file": "docs/studio-light/shots/shadow-0.6.1.webp",
+        "sha256": "24c069fcd78151b9278d05c5238f7b6a31e2ca18f16242dbc03fe45afebc55cb"
+      },
+      {
+        "file": "docs/studio-light/shots/shadow-0.7.0.webp",
+        "sha256": "6ad4ecd953c3182c0bb5cf0066cda15ed05daaf775aded0ea5170bc83e2ec635"
+      },
+      {
+        "file": "docs/studio-light/shots/lumi-0.6.1.webp",
+        "sha256": "a37fb715db4e39dd3725144618236775bcec3d578e4aaf53dcf25b9b9a5ff5f5"
+      },
+      {
+        "file": "docs/studio-light/shots/lumi-0.7.0.webp",
+        "sha256": "1ea78722fd3e2f073cfc2bf94a6df9f8db302eb9ab8f873c051d29c35b3ece96"
+      },
+      {
+        "file": "docs/studio-light/shots/kai-0.6.1.webp",
+        "sha256": "15bd0db19f398971e67502cbb809ed27f72d64a1f8ce1c4b14e15cbb135472b7"
+      },
+      {
+        "file": "docs/studio-light/shots/kai-0.7.0.webp",
+        "sha256": "f384680890ff75c13054f487d111ad839aae67016d1e2ca42de5cbddfb166ef9"
+      },
+      {
+        "file": "docs/studio-light/shots/zero-0.6.1.webp",
+        "sha256": "af7660657b29530b471e282652134347f70d711f659394cf58290d0b8f69850d"
+      },
+      {
+        "file": "docs/studio-light/shots/zero-0.7.0.webp",
+        "sha256": "e90cc0388be2e59ccdee218299d1260872ed3ecef5c66bf2662f97b5facf7e2e"
+      },
+      {
+        "file": "docs/studio-light/shots/rivet-0.6.1.webp",
+        "sha256": "1df1e04a8055ccd538024b66da11b21f030db39bab29dd1146279da81fd890e2"
+      },
+      {
+        "file": "docs/studio-light/shots/rivet-0.7.0.webp",
+        "sha256": "7b46253380543377da2da60fc89a10fc0f4354737fb0f12175a7cfd8dc06fa67"
+      },
+      {
+        "file": "docs/studio-light/shots/kite-0.6.1.webp",
+        "sha256": "dd10dda3953e58d778caa304d8e76056d24239af3d33972048045bb100be2b41"
+      },
+      {
+        "file": "docs/studio-light/shots/kite-0.7.0.webp",
+        "sha256": "495f5a9ab3687eeb0c1f8329479fe5fd26e35cbeebdd6a70af9bf66b104766a8"
+      },
+      {
+        "file": "docs/studio-light/shots/rook-0.6.1.webp",
+        "sha256": "44096c77e99ead5640f93bfcafcbe35d9a3dbd0aae0719c7e25d3688b4b57385"
+      },
+      {
+        "file": "docs/studio-light/shots/rook-0.7.0.webp",
+        "sha256": "f322b0d3d839d8bf27f249a2af5702dc026a898c4505c6728d34d89967ae74c7"
+      },
+      {
+        "file": "docs/studio-light/shots/coda-0.6.1.webp",
+        "sha256": "3415e1d652753b4ed1ee8c4d7531504b942aa2a14dcf64a9e3a97e44b1e2cd50"
+      },
+      {
+        "file": "docs/studio-light/shots/coda-0.7.0.webp",
+        "sha256": "be569fa801044898610499ded325c05c99c81c6a2d181b07026f986e0c30f459"
+      },
+      {
+        "file": "docs/studio-light/shots/skyport-0.6.1.webp",
+        "sha256": "9ccddd6d2efd086c2056e43aaadd54bbfed0533be80cef350a0e9d408c7aa5e8"
+      },
+      {
+        "file": "docs/studio-light/shots/skyport-0.7.0.webp",
+        "sha256": "cf1e299d8ca932dce0d8bb7a8eca0dee189dc18530940cc6a9969da9054d3b58"
+      },
+      {
+        "file": "docs/studio-light/shots/neon-alley-0.6.1.webp",
+        "sha256": "62ea5c84e16bd379130b7876bedec91688aa724bb5dbf9bb8733e7cd1f59420a"
+      },
+      {
+        "file": "docs/studio-light/shots/neon-alley-0.7.0.webp",
+        "sha256": "33efbda1498b92f86a557589a177a8a6211059b8585611458d1e386e45c41d49"
+      },
+      {
+        "file": "docs/studio-light/shots/junk-fields-0.6.1.webp",
+        "sha256": "9e16a1016b30e9bba34bdb31b6c9594bea11df5e35c4c5d3054902770997a4f8"
+      },
+      {
+        "file": "docs/studio-light/shots/junk-fields-0.7.0.webp",
+        "sha256": "d2d4369ac181f05a8eeabce5083437b428b513f7aab831061d000e3e5f761269"
+      },
+      {
+        "file": "docs/studio-light/shots/blossom-core-0.6.1.webp",
+        "sha256": "d0b501032c3fbd06c97efaed88a1215d8840c886169baa8590c28c06261b6e23"
+      },
+      {
+        "file": "docs/studio-light/shots/blossom-core-0.7.0.webp",
+        "sha256": "43aadebac77413438221a5b9a4bcda12b37c8b4da0d3b97ea69e4127fff94b8d"
+      },
+      {
+        "file": "docs/studio-light/shots/reactor-ring-0.6.1.webp",
+        "sha256": "9fb192aba1a0f243788e8cabbf6de6efa4588368ddff145bade3f9bb5e252f77"
+      },
+      {
+        "file": "docs/studio-light/shots/reactor-ring-0.7.0.webp",
+        "sha256": "4fac129f685403a99f05c4421e52d3de171bd8fd635397b389e1ff9400ae53ec"
+      },
+      {
+        "file": "docs/studio-light/shots/tideglass-station-0.6.1.webp",
+        "sha256": "9abde1eef558e9db6e2669737c0bc56ff45b20500b9c4e66c474ec14f9fcaf1c"
+      },
+      {
+        "file": "docs/studio-light/shots/tideglass-station-0.7.0.webp",
+        "sha256": "dbb098b2f1aeb86b2fecf7c61c0db8aeeca20b7b76cdd1c77e178408dad506ac"
+      },
+      {
+        "file": "docs/studio-light/shots/cinder-foundry-0.6.1.webp",
+        "sha256": "2869221b621ed73af2fa15b28e8221aef84887e097757dbc54bce6645d29e619"
+      },
+      {
+        "file": "docs/studio-light/shots/cinder-foundry-0.7.0.webp",
+        "sha256": "404660675eb3625f94260dd5a0cd17f49ee59f0b8cb1e517a8a621847ce60ee8"
+      },
+      {
+        "file": "docs/studio-light/shots/aurora-relay-0.6.1.webp",
+        "sha256": "a51a6cdb9b7f133fb33d2470850c7ddfdbd97bb2a9e0e89fefd2b44ebbe471d4"
+      },
+      {
+        "file": "docs/studio-light/shots/aurora-relay-0.7.0.webp",
+        "sha256": "dbaf3eda0a7d8d1a0f24f43e876eb2f84e330566be8a1bcd3feab1ddf4daedf8"
+      }
+    ]
+  }
 }

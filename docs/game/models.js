@@ -105,64 +105,38 @@
     }
   };
   const ink = 0x101521, joint = 0x283448, iron = 0x506079, silver = 0xa9b6c5, ivory = 0xf4f2eb;
+  // Metalness, perceptual roughness, clear coat and signed normal strength.
+  // Positive strengths use painted enamel, negative strengths brushed alloy.
+  // Encode once per baked part so a captured weapon keeps its donor's finish.
+  const bodyFinish = {
+    nova:   [.13,.30,.47, .49], kuren:  [.28,.28,.55, .52],
+    terra:  [.21,.46,.14, .82], momo:   [.12,.31,.58, .37],
+    shadow: [.48,.37,.21,-.42], lumi:   [.11,.34,.54, .43],
+    kai:    [.42,.27,.46, .54], zero:   [.59,.33,.23,-.52],
+    rivet:  [.19,.42,.19, .83], kite:   [.43,.28,.38,-.43],
+    rook:   [.08,.39,.28, .54], coda:   [.34,.28,.42, .49]
+  };
+  const defaultFinish = [.19,.32,.35,.52];
+  const finishes = new Map([
+    [ink,[.41,.21,.82,-.06]], [joint,[.03,.66,0,-.53]],
+    [iron,[.82,.41,.02,-.71]], [silver,[.92,.27,.09,-.55]]
+  ]);
+  for (const [id,p] of Object.entries(palettes)) {
+    finishes.set(p.armor,bodyFinish[id]);
+    finishes.set(p.panel,[.32,.35,.27,.54]);
+    finishes.set(p.inset,[.33,.48,.07,-.72]);
+    finishes.set(p.edge,[.41,.29,.38,.46]);
+  }
+  for (const gold of [palettes.lumi.panel, palettes.lumi.edge, palettes.coda.edge, palettes.rook.edge])
+    finishes.set(gold,[.86,.28,.16,-.52]);
   const partDonor = new Map();
   for (const [id, p] of Object.entries(palettes)) {
     partDonor.set(p.weapon, id);
     partDonor.set(p.shell, id);
   }
 
-  // A fixed camera-space key keeps the face readable under every stage's light.
-  // Broad enamel reflections stop at the matte seals and brushed-metal joints.
-  const paint = new T.ShaderMaterial({
-    uniforms: {impact: {value: 0}},
-    vertexColors: true,
-    vertexShader: `
-      attribute float emission;
-      attribute float finish;
-      varying vec3 pigment;
-      varying vec3 nView;
-      varying vec3 toEye;
-      varying float lightPart;
-      varying float enamel;
-      void main() {
-        vec4 p = modelViewMatrix * vec4(position, 1.);
-        pigment = color; lightPart = emission; enamel = finish;
-        nView = normalMatrix * normal; toEye = -p.xyz;
-        gl_Position = projectionMatrix * p;
-      }`,
-    fragmentShader: `
-      uniform float impact;
-      varying float enamel;
-      varying vec3 pigment;
-      varying vec3 nView;
-      varying vec3 toEye;
-      varying float lightPart;
-      void main() {
-        vec3 n = normalize(nView), v = normalize(toEye);
-        vec3 sun = normalize(vec3(-.42, .72, .68));
-        float d = dot(n,sun);
-        vec3 shade = mix(vec3(.32,.37,.52),vec3(.62,.70,.82),smoothstep(-.16,-.08,d));
-        shade = mix(shade,vec3(.99,.99,1.02),smoothstep(.38,.46,d));
-        float h = dot(n,normalize(sun+v));
-        float shine = enamel * (.105*smoothstep(.73,.81,h) + .125*smoothstep(.93,.97,h));
-        float rim = pow(1.-max(0.,dot(n,v)),3.);
-        vec3 base = pigment*shade*(.76+.20*enamel+.08*max(0.,d)) + vec3(.76,.88,1.)*shine + pigment*rim*(.06+.14*enamel);
-        base = mix(base, pigment*1.04, lightPart);
-        gl_FragColor = vec4(mix(base, vec3(1.,.87,.60), impact),1.);
-        #include <colorspace_fragment>
-      }`
-  });
-  const outline = new T.ShaderMaterial({
-    side: T.BackSide,
-    vertexShader: `
-      attribute vec3 inkNormal;
-      void main() {
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position + inkNormal*.009,1.);
-      }`,
-    fragmentShader: `void main() { gl_FragColor=vec4(.004,.0065,.013,1.);
-      #include <colorspace_fragment>
-    }`
-  });
+  const paint = MechLighting.solid('hull');
+  const outline = MechLighting.outline();
 
   const shapes = new Map(), surfaces = new Map(), colors = new Map();
   const sphere = new T.SphereGeometry(1, 16, 12);
@@ -206,7 +180,7 @@
         geo.userData.inkNormals = keys.map(k => summed.get(k).normalize());
       }
       const base = this.pos.length / 3;
-      const finish = col === ink || col === joint ? 0 : col === iron || col === silver ? .32 : 1;
+      const [metal,rough,coat,relief] = finishes.get(col) || defaultFinish;
       for (let k = 0; k < pos.count; k++) {
         v0.fromBufferAttribute(pos, k).applyMatrix4(matrix);
         this.pos.push(v0.x, v0.y, v0.z);
@@ -216,7 +190,7 @@
         this.outward.push(v0.x, v0.y, v0.z);
         this.color.push(C.r, C.g, C.b);
         this.emission.push(emission);
-        this.finish.push(finish);
+        this.finish.push(Math.round(metal*255),Math.round(rough*255),Math.round(coat*255),Math.round((1+relief)*127.5));
       }
       for (let i = 0; i < n; i++) {
         let at = i;
@@ -229,8 +203,9 @@
       const geo = new T.BufferGeometry();
       for (const [name, values, n] of [
                ['position', this.pos, 3], ['normal', this.normal, 3], ['inkNormal', this.outward, 3],
-               ['color', this.color, 3], ['emission', this.emission, 1], ['finish', this.finish, 1]])
+               ['color', this.color, 3], ['emission', this.emission, 1]])
         geo.setAttribute(name, new T.Float32BufferAttribute(values, n));
+      geo.setAttribute('coating', new T.Uint8BufferAttribute(this.finish,4,true));
       geo.setIndex(this.indices);
       geo.computeBoundingSphere();
       return geo;
@@ -245,7 +220,7 @@
     }
     const g = surfaces.get(name), node = new T.Group();
     node.name = name;
-    node.add(new T.Mesh(g, outline), new T.Mesh(g, paint));
+    node.add(new T.Mesh(g, outline), MechLighting.physical(new T.Mesh(g, paint)));
     return node;
   }
   function group(parent, x = 0, y = 0, z = 0) {
@@ -1081,7 +1056,7 @@
     const root = new T.Group();
     root.name = id;
     const mirror = group(root), balance = group(mirror), body = group(balance), upper = group(body, 0, .805, 0);
-    const armorPaint = paint.clone();
+    const armorPaint = MechLighting.solid('hull');
     function tintable(part) {
       part.traverse(node => {
         if (node.material === paint)
@@ -1372,6 +1347,7 @@
       grip,
       tip,
       popPlates,
+      heels: legs.map(leg => leg.heel),
       mountFor: slot => slot === 'weapon_arm' ? armItem || socket : shellItem || breast,
       setLoadout,
       pose,

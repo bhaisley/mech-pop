@@ -19,6 +19,14 @@ def add(pattern, provider, source, terms, runtime=True):
 
 original = "Original game content; no open-source license assigned"
 challengers = {"rivet", "kite", "rook", "coda"}
+for texture in sorted((ROOT / "docs/game/assets/lighting").glob("*.webp")):
+    if texture.stem in {"enamel","alloy","deck","atmosphere"}:
+        add(str(texture.relative_to(ROOT)), "Procedural surface or light map",
+            lambda p: "tools/bake_render_maps.py", original)
+    else:
+        add(str(texture.relative_to(ROOT)), "GGX filtered Poly Haven HDRI and project lighting",
+            lambda p: "docs/RENDERING.md#lighting-sources, tools/bake_render_maps.py",
+            "CC0 source panorama, project-specific grading and stage art")
 music = "third_party/MiniMax-Music3-LICENSE.txt"
 add("art_source/models/*.blend", "Project-specific Blender geometry", lambda p: "tools/build_mechs.py", original, False)
 for directory in ["characters", "modules"]:
@@ -46,5 +54,16 @@ for item in assets.values():
     item["sha256"] = hashlib.sha256(file.read_bytes()).hexdigest()
     item["bytes"] = file.stat().st_size
 asset_commit = subprocess.check_output(["git", "log", "-1", "--format=%H", "--", "characters", "modules", "stages", "audio", "art_source", "ui/portraits"], cwd=ROOT, text=True).strip()
-path.write_text(json.dumps({"version": "0.6.0-web", "asset_source_commit": asset_commit, "assets": sorted(assets.values(), key=lambda item: item["path"])}, indent=2) + "\n")
+recipe = "tools/bake_render_maps.py"
+manifest = {
+    "version": "0.7.0-web",
+    "asset_source_commit": asset_commit,
+    "lighting_recipe": {
+        "source": recipe,
+        "sha256": hashlib.sha256((ROOT / recipe).read_bytes()).hexdigest(),
+        "inputs": "tools/render_inputs.sha256",
+    },
+    "assets": sorted(assets.values(), key=lambda item: item["path"]),
+}
+path.write_text(json.dumps(manifest, indent=2) + "\n")
 print(json.dumps({"assets": len(assets), "manifest": str(path)}))

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../game/icon.svg" type="image/svg+xml">
+<title>MECH★POP · Studio Light</title>
+<style>
+@font-face{font-family:Display;src:url(../game/assets/fonts/BarlowCondensed-BlackItalic.woff2)}
+@font-face{font-family:Condensed;src:url(../game/assets/fonts/BarlowCondensed-Bold.woff2)}
+@font-face{font-family:Barlow;src:url(../game/assets/fonts/Barlow-SemiBold.woff2)}
+*{box-sizing:border-box}
+:root{--navy:#101a24;--panel:#1b2a38;--cream:#f3f0e6;--signal:#ffe34a;--blue:#84def9;--pink:#ff5f97}
+body{margin:0;background:var(--navy);color:var(--cream);font:16px Barlow,system-ui,sans-serif}
+main{width:min(96%,1536px);margin:auto;padding:0 clamp(2px,2.5vw,46px) 28px}
+header,.heading,nav,.nav,.tools,footer,.identity{display:flex;align-items:center;gap:10px}
+header,footer,.heading{justify-content:space-between}
+header{height:73px;border-bottom:1px solid #38495b}
+.identity{gap:20px}
+.name{font:37px/1 Display;letter-spacing:-1.8px;transform:skew(-5deg)}
+.name b{font-weight:400;color:var(--pink)}
+.name i{font:23px Display;color:var(--signal)}
+.release{font:19px Condensed;color:#9bb2c5;text-transform:uppercase;letter-spacing:1.5px;border-left:1px solid #536270;padding-left:20px}
+button,select{font:17px Condensed;color:inherit;border:1px solid #435563;background:var(--panel);border-radius:4px;padding:9px 16px;cursor:pointer}
+button:hover,select:hover{background:#364b5e}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.pair{display:flex}
+.pair button{border-radius:0;text-transform:uppercase;font-size:15px;letter-spacing:.4px}
+.pair button:first-child{border-radius:4px 0 0 4px}
+.pair button:last-child{border-radius:0 4px 4px 0}
+button[aria-pressed=true]{background:var(--signal);color:var(--navy);border-color:var(--signal)}
+.heading{padding:21px 0 15px}
+.heading h1{margin:0;font:clamp(38px,4.5vw,66px)/1 Display;text-transform:uppercase;letter-spacing:-1px}
+.heading h1:after{content:".";color:var(--pink)}
+.tools{margin-left:auto;gap:15px}
+.nav{gap:5px}
+.nav button{font:23px/1 Barlow;padding:7px 14px}
+select{min-width:168px}
+#stage{width:100%;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;isolation:isolate}
+#stage[data-mode=wipe]{display:block;position:relative;aspect-ratio:var(--aspect);max-height:72svh;max-width:calc(72svh * var(--aspect))}
+#stage[data-mode=split]{max-width:calc(142svh * var(--aspect))}
+.shot{margin:0;overflow:hidden;position:relative;background:var(--panel);border-radius:4px}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:var(--aspect);user-select:none}
+#stage[data-mode=wipe] .shot{position:absolute;inset:0}
+#stage[data-mode=wipe] .shot img{height:100%;object-fit:cover}
+#stage[data-mode=wipe] #previous{clip-path:inset(0 calc(100% - var(--cut)) 0 0);z-index:1}
+figcaption{position:absolute;left:14px;bottom:14px;background:#0b1826ed;border-left:4px solid var(--blue);padding:5px 10px;font:17px Condensed;text-transform:uppercase;border-radius:2px;pointer-events:none}
+#current figcaption{left:auto;right:14px;border-color:var(--signal)}
+body.arena figcaption{top:50px;bottom:auto}
+input[type=range]{appearance:none;position:absolute;inset:0;z-index:4;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:1px;height:26px}
+input[type=range]::-moz-range-thumb{width:1px}
+.handle{position:absolute;height:100%;width:3px;top:0;left:var(--cut);z-index:3;transform:translateX(-50%);background:var(--signal);box-shadow:0 0 5px #101a2477;pointer-events:none}
+.handle:after{content:"↔";width:40px;height:40px;display:grid;place-items:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:100%;background:var(--signal);color:var(--navy);font-size:25px}
+input:focus-visible+.handle:after{outline:4px solid #fff}
+#stage[data-mode=split] .handle,#stage[data-mode=split] input{display:none}
+.readout{font:16px Condensed;letter-spacing:1px;color:var(--blue);text-transform:uppercase;white-space:nowrap}
+footer{margin:16px auto 0;color:#abc0d2;line-height:1.45;gap:24px}
+footer p{margin:0}
+footer .hint{color:#fff;text-align:right}
+@media(max-width:840px){
+ main{width:96%;padding-inline:7px}
+ header{height:61px}.release{display:none}
+ button,select,.pair button{font-size:14px;padding:9px}
+ .heading{align-items:start;flex-wrap:wrap;padding:14px 0 12px;gap:12px}
+ .tools{flex:1 0 100%;justify-content:space-between;gap:4px}
+ .readout{align-self:center;margin-left:auto;font-size:14px}
+ .nav button{font-size:21px;padding:7px 10px}
+ select{min-width:106px;max-width:32vw;padding:8px 3px}
+ footer{display:block;margin-top:12px;font-size:14px}
+ footer .hint{text-align:left;margin-top:7px}
+ figcaption{font-size:12px;left:6px;bottom:5px;padding:4px}
+ body.arena figcaption{top:28px}#current figcaption{right:6px}
+ .name{font-size:28px}.name i{font-size:18px}
+}
+@media(max-width:555px) {
+ #stage[data-mode=split]{grid-template-columns:1fr}
+ .handle:after{width:31px;height:31px;font-size:21px}
+}
+
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.play{display:inline-block;background:var(--signal);color:var(--navy);padding:8px 16px;border-radius:4px;text-transform:uppercase;font:17px Condensed;white-space:nowrap}
+.play:hover{background:#fff}
+.links{display:flex;align-items:center;gap:20px}
+#stage[aria-busy=true] img{opacity:.18}
+@media(max-width:520px){.links{gap:7px}.play{font-size:14px;padding:10px}.play span{display:none}}
+@media(max-width:360px){.name{font-size:24px}.pair button{padding-inline:6px}.nav button{padding-inline:7px}}
+</style>
+<main>
+<header><div class="identity"><a class="name" href="../" aria-label="Play Mech Pop">MECH<i>★</i><b>POP</b></a><div class="release">Studio Light · 0.7.0</div></div>
+<div class="links"><nav class="pair" aria-label="Gallery"><button id="mechs">Mechs</button><button id="arenas">Arenas</button></nav><a class="play" href="../">Play<span> online</span> ↗</a></div></header>
+<div class="heading"><h1 id="actor" aria-live="polite"></h1>
+<div class="readout" id="index"></div>
+<div class="tools">
+<div class="pair" role="group" aria-label="Comparison mode"><button id="split">Side by side</button><button id="wipe">Slider</button></div>
+<div class="nav"><button id="prev" aria-label="Previous capture">‹</button><select id="choice" aria-label="Select capture"></select><button id="next" aria-label="Next capture">›</button></div>
+</div></div>
+<div id="stage" data-mode="split" style="--cut:50%;--aspect:1.15">
+<figure class="shot" id="previous"><img alt="" draggable="false"><figcaption>Before · 0.6.1</figcaption></figure>
+<figure class="shot" id="current"><img alt="" draggable="false"><figcaption>After · 0.7.0</figcaption></figure>
+<input type="range" min="0" max="100" id="reveal" value="50" aria-label="Percentage of the original build visible"><div class="handle"></div>
+</div>
+<footer><p id="caption"></p><p class="hint" id="hint"></p></footer>
+</main>
+<script>
+const sets={
+  "mechs": [
+    "Nova",
+    "Kuren",
+    "Terra",
+    "Momo",
+    "Shadow",
+    "Lumi",
+    "Kai",
+    "Zero",
+    "Rivet",
+    "Kite",
+    "Rook",
+    "Coda"
+  ],
+  "arenas": [
+    "Skyport",
+    "Neon Alley",
+    "Junk Fields",
+    "Blossom Core",
+    "Reactor Ring",
+    "Tideglass Station",
+    "Cinder Foundry",
+    "Aurora Relay"
+  ]
+};
+const $=id=>document.getElementById(id);
+let active,selected,mode;
+function mark(id,flag){$(id).setAttribute('aria-pressed',String(flag))}
+function slide(){
+  $('stage').style.setProperty('--cut',$('reveal').value+'%');
+}
+function changeStyle(value){
+  mode=value;
+  $('stage').dataset.mode=mode;
+  mark('split',mode==='split');mark('wipe',mode==='wipe');
+  $('hint').textContent=mode==='wipe'?'Drag the yellow line to reveal either build.':'Choose Slider to compare the same area.';
+  $('reveal').value=50;slide();
+}
+let request=0;
+async function show(index){
+  selected=(index+active.length)%active.length;
+  $('choice').selectedIndex=selected;
+  const name=active[selected], aspect=active===sets.arenas?1.6:876/760;
+  const slug=name.toLowerCase().replaceAll(' ','-');
+  history.replaceState(null,'','#'+slug);
+  $('actor').textContent=name;
+  $('stage').style.setProperty('--aspect',aspect);
+  $('index').textContent=String(selected+1).padStart(2,'0')+' / '+String(active.length).padStart(2,'0');
+  const previous=$('previous').querySelector('img'),current=$('current').querySelector('img');
+  // Leave both frames hidden until the selected pair can be compared.
+  const task=++request;
+  $('stage').setAttribute('aria-busy','true');
+  previous.src='shots/'+slug+'-0.6.1.webp';previous.alt=name+' in v0.6.1';
+  current.src='shots/'+slug+'-0.7.0.webp';current.alt=name+' in v0.7.0';
+  try{
+    await Promise.all([previous.decode(),current.decode()]);
+  }catch(error){
+    if(task===request)$('hint').textContent='A frame failed to load. Try this pair again.';
+  }finally{
+    if(task===request)$('stage').setAttribute('aria-busy','false');
+  }
+}
+function gallery(arena,index=0){
+  active=arena?sets.arenas:sets.mechs;
+  document.body.classList.toggle('arena',arena);mark('mechs',!arena);mark('arenas',arena);
+  $('choice').replaceChildren(...active.map((name,i)=>new Option(name,String(i))));
+  $('caption').textContent=arena?'The two renderers replay the same four-player match frames at 1440 × 900.':'Both hangars use the same pose and resolution. The menu text is hidden for this close-up.';
+  changeStyle(arena||innerWidth<600?'wipe':'split');show(index);
+}
+$('prev').onclick=()=>show(selected-1);$('next').onclick=()=>show(selected+1);
+$('choice').onchange=()=>show($('choice').selectedIndex);$('reveal').oninput=slide;
+$('mechs').onclick=()=>gallery(false);$('arenas').onclick=()=>gallery(true);
+$('split').onclick=()=>changeStyle('split');$('wipe').onclick=()=>changeStyle('wipe');
+document.addEventListener('keydown',event=>{
+  if(event.target.matches('input,select')||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==='ArrowLeft')show(selected-1);
+  if(event.key==='ArrowRight')show(selected+1);
+});
+function openCapture(){
+  const slug=location.hash.slice(1);
+  const find=name=>name.toLowerCase().replaceAll(' ','-')===slug;
+  const arena=sets.arenas.findIndex(find);
+  gallery(arena>=0,arena>=0?arena:Math.max(0,sets.mechs.findIndex(find)));
+}
+window.addEventListener('hashchange',openCapture);
+openCapture();
+</script>
+</html>

@@ -16,7 +16,7 @@
     const [deck, dark, accent, trim] = p.map((v, i) => new THREE.Color(values[i] || v));
     const mix = (a, b, ratio) => a.clone().lerp(b, ratio);
     const ink = mix(dark, new THREE.Color('#070e1a'), 0.67);
-    return {
+    const colours = {
       deck,
       dark,
       accent,
@@ -28,14 +28,32 @@
       worn: mix(deck, dark, 0.30),
       bulb: mix(accent, new THREE.Color('#f4fffa'), 0.45)
     };
+    colours.deck.roughnessOffset = -.235;
+    colours.worn.roughnessOffset = -.15;
+    colours.dark.roughnessOffset = .10;
+    colours.ink.roughnessOffset = .17;
+    colours.ink.metalness = .10;
+    colours.dark.metalness = .27;
+    colours.metal.metalness = .72;
+    colours.bulb.metalness = .04;
+    colours.accent.metalness = .16;
+    colours.deck.receivesReflection = colours.worn.receivesReflection = true;
+    colours.bulb.emission = .92;
+    colours.accent.emission = .56;
+    if (id === 'neon_alley' || id === 'reactor_ring')
+      colours.trim.emission = .32;
+    return colours;
   }
 
-  // Cosmetics use baked diffuse light. Small marks share the deck draw call, and
-  // changing the camera or the mech lighting doesn't change the readable upper lip.
+  // Keep small surface markings in the deck batch. The same material reads
+  // face normals, base colour, finish and emission for the entire platform.
   class Builder {
     constructor() {
       this.vertices = [];
       this.colours = [];
+      this.normals = [];
+      this.finishes = [];
+      this.lamps = [];
     }
     tri(a, b, c, colour, unlit = false) {
       const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -46,11 +64,13 @@
       const size = Math.hypot(nx, ny, nz);
       if (size < 1e-9)
         return;
-      const sun = Math.max(0, (-0.38 * nx + 0.81 * ny + 0.44 * nz) / size);
-      const shade = unlit ? 1 : 0.57 + Math.max(ny / size, 0) * 0.09 + sun * 0.45;
       this.vertices.push(...a, ...b, ...c);
-      for (let i = 0; i < 3; i++)
-        this.colours.push(colour.r * shade, colour.g * shade, colour.b * shade);
+      for (let i = 0; i < 3; i++) {
+        this.colours.push(colour.r, colour.g, colour.b);
+        this.normals.push(nx/size, ny/size, nz/size);
+        this.finishes.push(colour.roughnessOffset || 0, colour.metalness ?? .44, colour.receivesReflection ? 1 : 0);
+        this.lamps.push(unlit ? .86 : colour.emission || 0);
+      }
     }
     quad(a, b, c, d, colour, unlit) {
       this.tri(a, b, c, colour, unlit);
@@ -132,8 +152,11 @@
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.vertices, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colours, 3));
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
+      geometry.setAttribute('finish', new THREE.Float32BufferAttribute(this.finishes, 3));
+      geometry.setAttribute('emission', new THREE.Float32BufferAttribute(this.lamps, 1));
       geometry.computeBoundingSphere();
-      return new THREE.Mesh(geometry, material);
+      return MechLighting.physical(new THREE.Mesh(geometry, material), false);
     }
   }
 
@@ -374,10 +397,14 @@
 
   // Like the high-altitude gardens in the poster, a few planted pockets have
   // grown around the machinery. Roots and stalks sit along the rear edge.
+  function organic(colour) {
+    return Object.assign(new THREE.Color(colour),{metalness:0,roughnessOffset:.18});
+  }
   function planter(b, x, z, size, blossom, seed, c) {
-    const soil = new THREE.Color(blossom ? '#728d7c' : '#667f53');
-    const leafShade = new THREE.Color(blossom ? '#77a790' : '#749e68');
-    const leafLight = new THREE.Color(blossom ? '#a0c9a9' : '#bfd593');
+    const soil = organic(blossom ? '#728d7c' : '#667f53');
+    const leafShade = organic(blossom ? '#77a790' : '#749e68');
+    const leafLight = organic(blossom ? '#a0c9a9' : '#bfd593');
+    const petal = organic(c.trim);
     b.slab(x, z, 0.036, -0.015, size, 0.23, 0.08, soil, 0.01, 0.014);
     for (let i = 0; i < 13; i++) {
       const a = i * 2.399 + seed, u = x + Math.sin(a * 1.83) * size * 0.43;
@@ -393,7 +420,7 @@
               [tx - r, ty, tz], [tx - r * 0.34, ty - r * 0.72, tz + 0.03], [tx + r * 0.8, ty - r * 0.19, tz],
               [tx + r * 0.68, ty + r * 0.50, tz + 0.012], [tx - r * 0.14, ty + r, tz]
             ],
-            c.trim);
+            petal);
       }
     }
   }
@@ -460,17 +487,22 @@
 
   function petals(root, material, c) {
     const b = new Builder();
-    const pink = c.trim.clone().lerp(c.pale, 0.28);
+    const pink = organic(c.trim).lerp(c.pale, 0.28);
     b.tri([-0.07, 0, 0], [0.03, 0.08, 0.022], [0.115, 0.015, 0], pink);
-    b.tri([-0.07, 0, 0], [0.115, 0.015, 0], [0.016, -0.052, 0.01], c.pale);
+    b.tri([-0.07, 0, 0], [0.115, 0.015, 0], [0.016, -0.052, 0.01], organic(c.pale));
     const shape = b.mesh(material);
     const batch = new THREE.InstancedMesh(shape.geometry, material, 23);
     batch.name = 'blossom-drift';
     batch.frustumCulled = false;
     batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const previous = new THREE.InstancedBufferAttribute(new Float32Array(batch.count*16), 16);
+    previous.setUsage(THREE.DynamicDrawUsage);
+    batch.geometry.setAttribute('previousInstance', previous);
     root.add(batch);
     const pose = new THREE.Object3D();
     return time => {
+      previous.array.set(batch.instanceMatrix.array);
+      previous.needsUpdate = true;
       for (let i = 0; i < batch.count; i++) {
         const beat = time * (0.64 + (i % 5) * 0.07) + i * 4.73;
         pose.position.set(
@@ -622,16 +654,119 @@
     reactor_ring: ringLights
   };
 
+  // Backlit rain, bubbles, sparks and snow. One draw, with the entire
+  // particle volume behind the fight. The shader animates a static seed buffer.
+  const drift = {
+    neon_alley:        [180,0xb0d4ff,-7.3,.215,.22,1],
+    tideglass_station: [92,0xa8faff,.72,.108,.29,2],
+    cinder_foundry:    [118,0xffb350,1.10,.055,.69,3],
+    aurora_relay:      [155,0xd1f8ff,-.56,.067,.51,0]
+  };
+  function atmosphere(root,id) {
+    if (!drift[id]) return null;
+    const [count,colour,speed,diameter,opacity,kind] = drift[id];
+    const geometry = new THREE.BufferGeometry(), points = [];
+    for (let i=0; i<count; i++)
+      points.push((i*.75487766)%1, (i*.56984029)%1, (i*.324718)%1);
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    const material = MechLighting.effect({
+      name:'Airborne light', transparent:true,depthWrite:false,
+      uniforms:{tint:{value:new THREE.Color(colour)},drift:{value:new THREE.Vector4(speed,diameter,opacity,kind)}},
+      vertexShader:`
+        uniform float clockTime,pixelSize;
+        uniform vec2 jitter;
+        uniform vec4 drift;
+        varying float strength;
+        void main(){
+          float t = clockTime*(.6+.8*position.z);
+          float y = fract(position.y+drift.x*t/18.);
+          bool rain = drift.w==1.;
+          float x = (position.x-.5)*36. + (rain ? .23*(y-.5)*18. : .59*sin(t*.86+position.y*120.));
+          vec3 p = vec3(x,y*18.-6.,-4.-position.z*10.);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+          gl_Position.xy -= jitter*2.*gl_Position.w;
+          float size = drift.y*(1.1-position.z*.65)/pixelSize;
+          gl_PointSize = clamp(size,1.5,32.);
+          strength = drift.z*smoothstep(0.,.11,min(y,1.-y))*min(1.,size/1.5);
+        }`,
+      fragmentShader:`
+        uniform vec3 tint;
+        uniform vec4 drift;
+        varying float strength;
+        void main() {
+          vec2 p = 2.*gl_PointCoord-1.;
+          float r = length(p);
+          float mask = 1.-smoothstep(.08,1.,r);
+          if (drift.w==1.) mask = max(0.,1.-abs(p.x+.23*p.y)*8.)*(1.-abs(p.y));
+          if (drift.w==2.) mask = (1.-smoothstep(.0,.26,abs(r-.67)))*(.6-.43*p.y);
+          if (mask<.01) discard;
+          emitEffect(tint*(drift.w==3. ? 2.4 : 1.),strength*mask);
+        }`
+    });
+    const motes = new THREE.Points(geometry,material);
+    motes.name = 'Backlit particles';
+    motes.frustumCulled = false;
+    motes.renderOrder = -1;
+    root.add(motes);
+    return motes;
+  }
+
+  // The preview plinth is one static batch. Turned rings, milled slots,
+  // calibration marks and edge lamps share the deck's world-space lighting.
+  function turntable() {
+    const b = new Builder();
+    function finish(value, roughnessOffset, emission = 0) {
+      return Object.assign(new THREE.Color(value),{roughnessOffset,emission});
+    }
+    const base = finish(0x17273a,.21), groove = finish(0x0a1424,.31), rim = finish(0x7693a8,-.08);
+    const top = finish(0x2c4961,-.05), alloy = finish(0x38536b,.02), white = finish(0xbcd8e2,.03);
+    top.receivesReflection = alloy.receivesReflection = true;
+    const light = finish(0x43e7fc,0,.92), warm = finish(0xffb832,0,.8);
+    b.lathe(0,0, [
+      [-.012,.815,.815,top],[-.019,.832,.832,rim],[-.024,.833,.833,groove],
+      [-.022,.858,.858,groove],[-.014,.866,.866,alloy],[-.014,.928,.928,alloy],
+      [-.022,.936,.936,rim],[-.027,.945,.945,groove],[-.028,.978,.978,rim],
+      [-.043,.996,.996,rim],[-.067,.996,.996,base],[-.075,.985,.985,rim],
+      [-.081,.964,.964,groove],[-.117,.964,.964,groove],[-.12,.978,.978,alloy],
+      [-.14,.978,.978,base],[-.159,.945,.945,alloy],[-.166,.928,.928,groove]
+    ],96);
+    const polar = (a,y,r) => [Math.sin(a)*r,y,Math.cos(a)*r];
+    for (let i=0;i<96;i++) {
+      const a = i*TAU/96, end = a+TAU/96, major = i%8===0;
+      const mark = major ? warm : i%2===0 ? white : rim;
+      const d = major ? .016 : .0045;
+      const inner = major ? .697 : i%2===0 ? .754 : .778;
+      b.quad(polar(a-d,-.010,.796),polar(a+d,-.010,.796),
+          polar(a+d,-.010,inner),polar(a-d,-.010,inner),mark);
+      if (i%8!==0) {
+        b.quad(polar(a,-.012,.913),polar(end,-.012,.913),polar(end,-.012,.881),polar(a,-.012,.881),light);
+        b.quad(polar(a,-.088,.967),polar(a,-.11,.967),polar(end,-.11,.967),polar(end,-.088,.967),
+            i%8===4 ? white : light);
+      }
+      if (major) {
+        const center = a + Math.PI/96;
+        b.quad(polar(center-.065,-.06,1.),polar(center-.07,-.133,.99),
+            polar(center+.07,-.133,.99),polar(center+.065,-.06,1.),base);
+        b.quad(polar(center-.019,-.074,1.001),polar(center-.019,-.115,1.),
+            polar(center+.019,-.115,1.),polar(center+.019,-.074,1.001),warm);
+      }
+    }
+    const part = b.mesh(MechLighting.solid('stand'));
+    part.name = 'Hangar turntable';
+    return part;
+  }
+
   function create(scene, stageId, stageData) {
-    const material = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide});
+    const material = MechLighting.solid('arena'), lift = MechLighting.solid('lift');
     const root = new THREE.Group();
     root.name = 'Arena / ' + stageId;
     const colour = palette(stageId, stageData);
     const rects = stageData.platforms;
     const decks =
-        rects.map((rect, i) => makeDeck(stageId, rect, i, i === stageData.moving_index, colour, material));
+        rects.map((rect, i) => makeDeck(stageId, rect, i, i === stageData.moving_index, colour, i ? lift : material));
     root.add(...decks);
     const animate = (scenery[stageId] || traffic)(root, material, colour);
+    const air = atmosphere(root,stageId);
     scene.add(root);
     function update(time, platforms = rects) {
       for (let i = 0; i < decks.length; i++) {
@@ -639,6 +774,7 @@
         decks[i].position.set((rect[0] + rect[2] / 2) / 100, -rect[1] / 100, 0);
       }
       animate(time, platforms);
+      if (air) air.visible = !MechLighting.uniforms.directOutput.value;
     }
     update(0);
     return {
@@ -652,9 +788,11 @@
             obj.dispose();
         });
         material.dispose();
+        lift.dispose();
+        air?.material.dispose();
       }
     };
   }
 
-  window.MechArenas = {create};
+  window.MechArenas = {create, turntable};
 })();

@@ -6,6 +6,7 @@ The runtime contains project-specific game code/art/audio plus the Godot engine 
 | --- | --- | --- |
 | PeerServer Cloud | Hosted signaling and the ICE servers configured by PeerJS | Introduces the two browsers for Friend Duels. The game uses Godot’s WebRTC interface. [Signaling service](https://peerjs.com/server/cloud) · [Upstream ICE configuration](https://github.com/peers/peerjs/blob/master/lib/util.ts) |
 | Three.js | r160, bundled in `game/vendor/three.min.js` | Browser renderer, MIT. [Included notice](game/vendor/THREE-LICENSE.txt) |
+| Poly Haven HDRIs | [Seven source panoramas and bake instructions](RENDERING.md#lighting-sources) | [CC0](https://polyhaven.com/license). The game ships filtered lighting maps with project-specific grading, reflectors and arena artwork. |
 | Godot Web single-threaded release template | 4.7.2.stable.official.ed1daf0bf | Browser simulation runtime. [Included engine and dependency notices](game/runtime/GODOT_NOTICES.txt) |
 | Godot Standard and macOS templates | 4.7.2.stable.official.ed1daf0bf | Bundled runtime. MIT plus bundled dependency notices, extracted from the pinned binary into `third_party/GODOT_NOTICES.txt`. [Official license](https://godotengine.org/license/) |
 | Engine libraries, including SDL input support | The inventory returned by this exact Godot runtime | Bundled as part of Godot, with their individual licenses in the same notices file. No separate unversioned SDL package was added. |

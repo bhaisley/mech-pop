@@ -9,7 +9,7 @@
   const paints = new Map();
   function flat(color) {
     if (!paints.has(color))
-      paints.set(color, new T.MeshBasicMaterial({color, side: T.DoubleSide}));
+      paints.set(color, MechLighting.emissive(color, color === ink ? .64 : 2.25));
     return paints.get(color);
   }
   function mesh(parent, geometry, material) {
@@ -94,12 +94,11 @@
       vec3 c=mix(vec3(.012,.025,.050),tint,smoothstep(.025,.13,edge));
       c=mix(c,vec3(1.,1.,.94),smoothstep(.47,.74,vUv.y)*(1.-smoothstep(.86,.96,vUv.y)));
       float mask=smoothstep(tail-.012,tail+.045,vUv.x)*(1.-smoothstep(head-.012,head+.004,vUv.x));
-      gl_FragColor=vec4(c,opacity*mask);
-      #include <colorspace_fragment>
+      emitEffect(c,opacity*mask);
     }
   `;
   function strokeMaterial() {
-    return new T.ShaderMaterial({
+    return MechLighting.effect({
       vertexShader: strokeVertex,
       fragmentShader: strokeFragment,
       uniforms: {tint: {value: new T.Color()}, head: {value: 1}, tail: {value: 0}, opacity: {value: 1}},
@@ -176,11 +175,10 @@
       }
       float alpha=clamp((ink+glow)*fade,0.,1.);
       if(alpha<.012) discard;
-      gl_FragColor=vec4(mix(tint,vec3(1.,.99,.91),clamp(glow/(ink+glow+.001),0.,1.)),alpha);
-      #include <colorspace_fragment>
+      emitEffect(mix(tint,vec3(1.,.99,.91),clamp(glow/(ink+glow+.001),0.,1.)),alpha);
     }`;
   function sealMaterial() {
-    return new T.ShaderMaterial({
+    return MechLighting.effect({
       uniforms: {age: {value: 0}, mode: {value: 0}, tint: {value: new T.Color()}},
       vertexShader: strokeVertex, fragmentShader: sealFragment,
       transparent: true, depthWrite: false, side: T.DoubleSide
@@ -253,7 +251,7 @@
         const tick = mesh(charge, glint, flat(hot));
         ticks.push(tick);
       }
-      const trailMat = new T.ShaderMaterial({
+      const trailMat = MechLighting.effect({
         transparent: true,
         side: T.DoubleSide,
         depthWrite: false,
@@ -261,8 +259,7 @@
         vertexShader: strokeVertex,
         fragmentShader: `uniform vec3 tint; uniform float strength; varying vec2 vUv;
           void main(){vec3 c=mix(tint,vec3(1.),smoothstep(.78,.98,vUv.y));
-          gl_FragColor=vec4(c,vUv.x*vUv.y*strength);
-          #include <colorspace_fragment>
+          emitEffect(c,vUv.x*vUv.y*strength);
           }`
       });
       const trail = mesh(layer, trailGeometry(), trailMat);
@@ -546,7 +543,7 @@
       layer.removeFromParent();
       layer.clear();
     }
-    return {event, updateFighter, reaction, update, dispose};
+    return {event, updateFighter, reaction, update, dispose, setReducedMotion(value) { reducedMotion = value; }};
   }
   window.MechCombatEffects = {create};
 })();
