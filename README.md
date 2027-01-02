@@ -4,7 +4,7 @@
 
 A colorful, four-player arena fighter built around **FIGHT → BREAK → STEAL → REBUILD → POP**. Knock a weapon loose, grab it, and turn it against its former owner. The mech you start with isn't the mech you finish with.
 
-**[Play MECH★POP 0.8.0 online](https://bhaisley.github.io/mech-pop/)** · [Download the browser build](https://github.com/bhaisley/mech-pop/releases/tag/v0.8.0-web) · [Mac preview](https://github.com/bhaisley/mech-pop/releases/tag/v0.2.0-preview.16) · [Build from source](docs/BUILD.md)
+**[Play MECH★POP 0.8.0 online](https://bhaisley.github.io/mech-pop/)** · [Download the source and browser build](https://github.com/bhaisley/mech-pop/archive/refs/heads/main.zip) · [Mac preview](https://github.com/bhaisley/mech-pop/releases/tag/v0.2.0-preview.16) · [Build from source](docs/BUILD.md)
 
 ## Browser edition
 
