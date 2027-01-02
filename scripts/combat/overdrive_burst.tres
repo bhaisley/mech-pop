@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"overdrive_burst"
+startup = 0.0
+active = 0.05
+recovery = 0.0
+damage = 10.0
+component_damage = 30.0
+hitstun = 0.36
+hitstop = 0.09
+knockback = Vector2(980, -560)
+offset = Vector2(0, -90)
+size = Vector2(540, 420)
+feedback = &"heavy"

@@ -19,6 +19,7 @@ func command_for(slot: int) -> FighterCommand:
 	result.special = bool(bits & (1 << 20))
 	result.dodge = bool(bits & (1 << 21))
 	result.salvage = bool(bits & (1 << 22))
+	result.overdrive = bool(bits & (1 << 23))
 	return result
 
 func clear_state() -> void:

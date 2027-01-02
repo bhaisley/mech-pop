@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0-web",
+  "version": "0.8.0-web",
   "asset_source_commit": "cce5d756702157450ed470ebf13f87c78d46b564",
   "lighting_recipe": {
     "source": "tools/bake_render_maps.py",

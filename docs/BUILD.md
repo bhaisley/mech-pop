@@ -1,6 +1,6 @@
 # Build MECH★POP
 
-This checkout builds the **0.7.0 browser edition**. To reproduce the packaged **0.2.0 native preview, build 16**, use its release tag. [Native build 16](https://github.com/bhaisley/mech-pop/tree/v0.2.0-preview.16)
+This checkout builds the **0.8.0 browser edition**. To reproduce the packaged **0.2.0 native preview, build 16**, use its release tag. [Native build 16](https://github.com/bhaisley/mech-pop/tree/v0.2.0-preview.16)
 
 ## Requirements
 
@@ -13,7 +13,7 @@ The browser game is ready to serve from this checkout. The following toolchain i
 
 ## Run the browser game
 
-The 0.7.0 renderer uses the same New Challengers simulation and room authority as `v0.6.0-web` and `v0.6.1-web`. All lighting assets ship in the checkout. See the [renderer guide](RENDERING.md) to regenerate them or compare quality settings.
+Version 0.8.0 changes the simulation and the network protocol. Players in a Friend Duel need the same version, and a private room server must run this checkout. All lighting assets ship in the checkout. See the [renderer guide](RENDERING.md) to regenerate them or compare quality settings.
 
 From the repository root, `python3 tools/serve_browser.py` starts a local server and opens the game in your browser. The packaged web build includes the same launcher as **Play MECH POP.command**. Press Control-C in the terminal to stop it.
 

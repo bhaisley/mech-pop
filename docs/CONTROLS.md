@@ -9,9 +9,12 @@
 | Equipped weapon special | L | East: B / Circle |
 | Dodge / air boost | Shift | Left shoulder: LB / L1 |
 | Salvage / swap | E | Right shoulder: RB / R1 |
+| Overdrive, when the meter is full (source builds after build 16) | I | Right stick click |
 | Pause | Esc | Start / Options |
 
 Tap jump for a short hop, hold for a taller jump. Down+jump drops through upper platforms. Up+breaker launches upward; down+breaker pressures shells. An empty weapon arm disables its Special while preserving the chassis's light, breaker, jump and dodge.
+
+These are the native controls. The browser edition uses **T** on its one-handed layout, **I** on Classic, and the right trigger or right stick click on a controller.
 
 The HUD shows actual Core health, the current weapon and shell, their condition, and score. Yellow components are cracked. A nearby loose component produces a Salvage prompt for human players. A steal changes the host's visible part and its Special; donor identity is preserved. Core damage cannot finish a fighter until its shell is gone.
 

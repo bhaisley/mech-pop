@@ -47,3 +47,21 @@ Make hitstun finite and provide a short re-hit safeguard after exhausting a comb
 Continue buffering input during hitstop. Keep the other combatants active. Avoid repeatedly freezing the entire match; reserve an optional shared emphasis of at most about 80 ms for a decisive finish when framing remains fair. The shared camera cannot provide truly isolated shake, so most impact motion belongs to the affected rigs and effects; camera shake is small and capped.
 
 Track active fighter bounds with a damped camera dead zone, faster zoom-out and slower zoom-in. Cap zoom to keep bodies readable, use edge arrows for recovery excursions, and never follow decorative debris. CORE POP does not crop surviving opponents to show a cinematic. Intro/results may use more expressive camera moves. Supply reduced shake, reduced flashes and adjustable rumble.
+
+## Overdrive
+
+Every fighter has a 0–100 meter. The values live in `scripts/combat/fighter.gd`.
+
+| Event | Charge |
+| --- | --- |
+| Land a light hit / breaker | 1.4 / 2.6 |
+| Take a light hit / breaker | 1.2 / 2.2 |
+| Break a part | 6 |
+| Steal a part | 6 |
+| Get popped | 14 |
+
+Gains are multiplied by 1.5 in the final thirty seconds. Igniting a full meter releases `overdrive_burst.tres` around the fighter and lasts seven seconds: 1.18× speed, 2.2× special recharge, 1.6× component wear and 1.15× Core damage. A pop ends it. Cannon Duel turns the meter off. A four-bot Pop Rush sees about twenty ignitions.
+
+## The Gauntlet
+
+`scripts/combat/gauntlet.gd` holds the eight bouts, the upgrades and the lives. The browser carries gear, charge, lives and upgrades between bouts. Missing or worn parts get half their condition back. Rivals in a bout fight the player and not each other.

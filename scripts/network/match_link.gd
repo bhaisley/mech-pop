@@ -6,14 +6,14 @@ signal start_match_requested(config: Dictionary, remote: bool)
 signal status_changed(message: String)
 signal round_verified(report: Dictionary)
 
-const PROTOCOL: int = 4
-const RULESET: String = "mech-pop-0.6-new-challengers"
+const PROTOCOL: int = 5
+const RULESET: String = "mech-pop-0.8-overdrive"
 const DEFAULT_PORT: int = 24872
 const RECONNECT_SECONDS: float = 20.0
 const MAX_SNAPSHOT_BYTES: int = 131072
 const SNAPSHOT_CHUNK_BYTES: int = 1100
 const MAX_WEBSOCKET_SNAPSHOTS: int = 2
-const EVENT_KINDS: Array[String] = ["hit", "part_pop", "core_pop", "snap", "attack_active", "attack_start", "jump", "dodge", "land", "repair", "go", "final_thirty", "match_end", "part_loose", "attach_start", "fumble", "magnet_reel", "parry", "recall", "respawn", "cannon_recoil", "phase_shift"]
+const EVENT_KINDS: Array[String] = ["hit", "part_pop", "core_pop", "snap", "attack_active", "attack_start", "jump", "dodge", "land", "repair", "go", "final_thirty", "match_end", "part_loose", "attach_start", "fumble", "magnet_reel", "parry", "recall", "respawn", "cannon_recoil", "phase_shift", "overdrive"]
 
 var active: bool = false
 var authority: bool = false
@@ -90,7 +90,7 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_server_disconnected)
 
 func content_fingerprint() -> String:
-	var data: Array = [RULESET]
+	var data: Array = [RULESET, _resource_data(Fighter.BURST)]
 	for id in Roster.IDS: data.append(_resource_data(Roster.mech(id)))
 	for id in Roster.all_modules(): data.append(_resource_data(Roster.part(id)))
 	for id in StageCatalog.IDS: data.append(_resource_data(StageCatalog.stage(id)))

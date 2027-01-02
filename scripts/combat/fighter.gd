@@ -1,6 +1,10 @@
 class_name Fighter
 extends CharacterBody2D
 
+const BURST: AttackData = preload("res://scripts/combat/overdrive_burst.tres")
+const OVERDRIVE_FULL: float = 100.0
+const OVERDRIVE_SECONDS: float = 7.0
+
 var slot: int
 var data: MechData
 var session: Node
@@ -50,6 +54,13 @@ var assists: int = 0
 var damage_done: float = 0.0
 var contributors: Dictionary = {}
 var invincible_debug: bool = false
+# Overdrive charge runs 0-100. The timer is positive while the mech is burning it.
+var overdrive: float = 0.0
+var overdrive_time: float = 0.0
+# Solo runs tune one fighter with these. Versus and network play leave the defaults.
+var body_scale: float = 1.0
+var heavy_frame: bool = false
+var perks: Dictionary = {}
 var last_command := FighterCommand.new()
 var network_replica: bool = false
 var network_local: bool = false
@@ -96,6 +107,46 @@ func adaptive_mode() -> StringName:
 	if weapon.definition.action == &"repair": return &"SYNC"
 	return &"STRIKE"
 
+func perk(id: StringName, fallback: float = 1.0) -> float:
+	return float(perks.get(id, fallback))
+
+func air_jumps() -> int:
+	return data.air_jumps + int(perk(&"jumps", 0.0))
+
+func pickup_reach() -> float:
+	return data.pickup_reach + perk(&"reach", 0.0)
+
+func attack_rect(move: AttackData, origin: Vector2) -> Rect2:
+	var area: Rect2 = move.hit_rect(origin, facing)
+	return area if body_scale == 1.0 else Rect2(origin + (area.position - origin) * body_scale, area.size * body_scale)
+
+func overdriven() -> bool:
+	return overdrive_time > 0.0
+
+func can_overdrive() -> bool:
+	return alive() and overdrive >= OVERDRIVE_FULL and not overdriven() and reserved_part < 0 and session.overdrive_enabled
+
+func charge_overdrive(amount: float) -> void:
+	if overdriven() or not session.overdrive_enabled: return
+	var pace: float = 1.5 if session.final_warning_sent else 1.0
+	overdrive = minf(OVERDRIVE_FULL, overdrive + amount * pace * perk(&"charge"))
+
+func _ignite() -> void:
+	# The burst frees a mech from hitstun, so a full meter is also an escape.
+	overdrive = 0.0
+	overdrive_time = OVERDRIVE_SECONDS + perk(&"burn", 0.0)
+	attack = null
+	stun = 0.0
+	hitstop = 0.0
+	dodge_time = 0.0
+	special_cooldown = 0.0
+	invulnerable = 0.35
+	air_boost_left = true
+	jumps_left = air_jumps()
+	velocity.y = minf(velocity.y, 0.0)
+	if not session.replica: session.pending_bursts.append(self)
+	session.broadcast(&"overdrive", {"fighter": self, "position": position + Vector2(0, -data.height * 0.5)})
+
 func hurt_rect() -> Rect2:
 	return Rect2(position + Vector2(-data.width * 0.48, -data.height * 0.94), Vector2(data.width * 0.96, data.height * 0.9))
 
@@ -121,10 +172,13 @@ func step(command: FighterCommand, delta: float) -> void:
 	if not alive():
 		respawn_time = maxf(0.0, respawn_time - delta)
 		return
+	overdrive_time = maxf(0.0, overdrive_time - delta)
+	if command.overdrive and can_overdrive():
+		_ignite()
 	_buffer_input(command, delta)
 	invulnerable = maxf(0.0, invulnerable - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
-	special_cooldown = maxf(0.0, special_cooldown - delta)
+	special_cooldown = maxf(0.0, special_cooldown - delta * (2.2 if overdriven() else 1.0) * perk(&"cycle"))
 	credit_time = maxf(0.0, credit_time - delta)
 	combo_window = maxf(0.0, combo_window - delta)
 	snared = maxf(0.0, snared - delta)
@@ -136,7 +190,7 @@ func step(command: FighterCommand, delta: float) -> void:
 	var on_ground: bool = grounded()
 	if on_ground:
 		coyote = 0.08
-		jumps_left = data.air_jumps
+		jumps_left = air_jumps()
 		air_boost_left = true
 		hover_left = 0.7 + (shell_definition().hover_bonus if shell_definition() else 0.0)
 	else:
@@ -222,7 +276,9 @@ func step(command: FighterCommand, delta: float) -> void:
 	var acceleration: float = data.acceleration if on_ground else data.air_acceleration
 	if modifier:
 		acceleration *= modifier.acceleration_scale if on_ground else modifier.air_scale
-	var max_speed: float = data.speed * (0.52 if snared > 0.0 else 1.0)
+	var haste: float = (1.18 if overdriven() else 1.0) * perk(&"speed")
+	acceleration *= haste
+	var max_speed: float = data.speed * (0.52 if snared > 0.0 else 1.0) * haste
 	velocity.x = move_toward(velocity.x, command.move.x * max_speed, acceleration * delta)
 	if action_buffer_time > 0.0:
 		_start_buffered_attack()
@@ -311,12 +367,13 @@ func apply_hit(source: Fighter, move: AttackData, direction: float) -> bool:
 			session.broadcast(&"parry", {"fighter": self, "source": source, "position": position + Vector2(facing * 57.0, -data.height * 0.55)})
 			_begin_attack(shield.definition.counter_attack)
 			return false
-	var was_armored: bool = armored() and move.id != &"terra_clinch"
+	# A heavy frame shrugs off light hits. Only a breaker or a burst staggers it.
+	var was_armored: bool = (armored() and move.id != &"terra_clinch") or (heavy_frame and not move.breaker and move != BURST)
 	var preferred: StringName = move.target_slot
 	if not equipment.has(preferred):
 		preferred = &"shell" if equipment.has(&"shell") else &"weapon_arm"
 	var component: PartInstance = part(preferred)
-	var wear: float = move.component_damage * session.component_wear_scale
+	var wear: float = move.component_damage * session.component_wear_scale * (1.6 if source.overdriven() else 1.0) * source.perk(&"breaker") * perk(&"plating")
 	# A breaker can catch an already failing coupler even when the other plate holds.
 	if move.breaker and component and component.condition > wear:
 		var other := part(&"shell" if preferred == &"weapon_arm" else &"weapon_arm")
@@ -325,11 +382,14 @@ func apply_hit(source: Fighter, move: AttackData, direction: float) -> bool:
 			preferred = other.definition.slot
 	var shielded: bool = part(&"shell") != null
 	var core_damage: float = move.damage * (0.2 if shielded else (1.15 if part(&"weapon_arm") == null else 1.0)) * data.incoming_damage_scale
+	core_damage *= (1.15 if source.overdriven() else 1.0) * source.perk(&"damage") * perk(&"armor")
 	if was_armored:
 		core_damage *= 0.8
 	var old_core: float = core
 	core = maxf(1.0 if shielded else 0.0, core - core_damage)
 	source.damage_done += old_core - core
+	if move != BURST: source.charge_overdrive(2.6 if move.breaker else 1.4)
+	charge_overdrive(2.2 if move.breaker else 1.2)
 	last_attacker = source.slot
 	credit_time = 5.0
 	contributors[source.slot] = session.elapsed
@@ -338,6 +398,7 @@ func apply_hit(source: Fighter, move: AttackData, direction: float) -> bool:
 		if component.condition <= 0.0 and move.breaker:
 			session.parts.break_part(self, preferred, move.ejection_velocity(direction))
 			source.parts_broken += 1
+			source.charge_overdrive(6.0)
 	combo_hits += 1
 	combo_window = 0.7
 	if not was_armored:
@@ -380,6 +441,7 @@ func reset_at(point: Vector2) -> void:
 	dodge_cooldown = 0.0
 	special_cooldown = 0.0
 	respawn_time = 0.0
+	overdrive_time = 0.0
 	reserved_part = -1
 	attach_time = 0.0
 	invulnerable = 1.1
@@ -389,7 +451,7 @@ func reset_at(point: Vector2) -> void:
 	combo_window = 0.0
 	jump_buffer = 0.0
 	action_buffer_time = 0.0
-	jumps_left = data.air_jumps
+	jumps_left = air_jumps()
 	air_boost_left = true
 	repair_budget = 28.0
 	contributors.clear()

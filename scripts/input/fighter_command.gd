@@ -9,6 +9,7 @@ var heavy: bool = false
 var special: bool = false
 var dodge: bool = false
 var salvage: bool = false
+var overdrive: bool = false
 
 func copy() -> FighterCommand:
 	var result := FighterCommand.new()
@@ -20,4 +21,5 @@ func copy() -> FighterCommand:
 	result.special = special
 	result.dodge = dodge
 	result.salvage = salvage
+	result.overdrive = overdrive
 	return result

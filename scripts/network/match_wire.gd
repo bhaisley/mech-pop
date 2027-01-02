@@ -1,10 +1,10 @@
 class_name MatchWire
 extends RefCounted
 
-const VERSION: int = 2
+const VERSION: int = 3
 const MAX_PARTS: int = 32
 const MAX_PROJECTILES: int = 24
-const FLOATS: Array[String] = ["facing", "core", "attack_time", "hitstop", "stun", "invulnerable", "dodge_time", "dodge_cooldown", "special_cooldown", "coyote", "drop_time", "hover_left", "jump_buffer", "action_buffer_time", "respawn_time", "attach_time", "credit_time", "combo_window", "snared", "repair_budget", "damage_done"]
+const FLOATS: Array[String] = ["facing", "core", "attack_time", "hitstop", "stun", "invulnerable", "dodge_time", "dodge_cooldown", "special_cooldown", "coyote", "drop_time", "hover_left", "jump_buffer", "action_buffer_time", "respawn_time", "attach_time", "credit_time", "combo_window", "snared", "repair_budget", "damage_done", "overdrive", "overdrive_time"]
 const INTS: Array[String] = ["attack_serial", "jumps_left", "reserved_part", "last_attacker", "combo_hits", "score", "pops", "steals", "parts_broken", "assists"]
 const BOOLS: Array[String] = ["attack_emitted", "attack_is_special", "attack_confirmed", "attack_motion_applied", "air_boost_left"]
 const STATES: Array[StringName] = [&"idle", &"air", &"hover", &"run", &"dodge", &"attack", &"hurt", &"attach", &"ko"]
@@ -12,6 +12,7 @@ static var attacks: Dictionary = {}
 
 static func prepare() -> void:
 	attacks.clear()
+	attacks[String(Fighter.BURST.id)] = Fighter.BURST
 	for id in Roster.IDS:
 		var mech: MechData = Roster.mech(id)
 		for move in [mech.light, mech.heavy, mech.uppercut, mech.slam, mech.ranged_heavy, mech.support_heavy]:
@@ -258,7 +259,7 @@ static func valid_event(event: Dictionary, count: int = 4) -> bool:
 		"repair": ["fighter", "amount"], "go": [], "final_thirty": [],
 		"match_end": ["winners"], "part_loose": ["part"], "attach_start": ["fighter", "part"],
 		"recall": ["part", "position"], "respawn": ["fighter"], "cannon_recoil": ["fighter"],
-		"phase_shift": ["fighter", "origin", "position"]
+		"phase_shift": ["fighter", "origin", "position"], "overdrive": ["fighter", "position"]
 	}
 	if not required.has(event.get("kind")) or not event.get("payload") is Dictionary or event.payload.size() > 12: return false
 	if event.has("ring_out") and (event.kind != "core_pop" or not event.ring_out is bool): return false

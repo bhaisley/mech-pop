@@ -497,14 +497,14 @@ func _controls() -> void:
 		label(steps[i][2], Vector2(x + 24, 333), 21, Color("bbd5e5"), 291)
 	label("TOUCH" if app.router.touch_enabled else "KEYBOARD", Vector2(91, 493), 32, Color("7dcce1"), 0, bold)
 	label("CONTROLLER", Vector2(981, 493), 32, Color("7dcce1"), 0, bold)
-	var actions: Array[StringName] = [&"jump", &"light", &"heavy", &"special", &"dodge", &"salvage"]
-	var names: Array[String] = ["JUMP / DOUBLE JUMP", "LIGHT ATTACK", "BREAKER + DIRECTION", "WEAPON SPECIAL", "DODGE / AIR BOOST", "SALVAGE / SWAP"]
-	var pad_names: Array[String] = ["SOUTH", "WEST", "NORTH", "EAST", "LEFT SHOULDER", "RIGHT SHOULDER"]
+	var actions: Array[StringName] = [&"jump", &"light", &"heavy", &"special", &"dodge", &"salvage", &"overdrive"]
+	var names: Array[String] = ["JUMP / DOUBLE JUMP", "LIGHT ATTACK", "BREAKER + DIRECTION", "WEAPON SPECIAL", "DODGE / AIR BOOST", "SALVAGE / SWAP", "OVERDRIVE WHEN CHARGED"]
+	var pad_names: Array[String] = ["SOUTH", "WEST", "NORTH", "EAST", "LEFT SHOULDER", "RIGHT SHOULDER", "RIGHT STICK"]
 	var movement_prompt: String = "LEFT THUMB STICK  /  MOVE + AIM" if app.router.touch_enabled else "%s %s %s %s  /  MOVE" % [OS.get_keycode_string(app.router.keyboard_bindings[&"up"]), OS.get_keycode_string(app.router.keyboard_bindings[&"left"]), OS.get_keycode_string(app.router.keyboard_bindings[&"down"]), OS.get_keycode_string(app.router.keyboard_bindings[&"right"])]
 	label(movement_prompt, Vector2(94, 551), 26)
 	label("LEFT STICK / D-PAD  /  MOVE", Vector2(984, 551), 26)
 	for i in range(actions.size()):
-		var y: float = 596 + i * 39
+		var y: float = 590 + i * 36
 		label(TouchControls.TITLES[actions[i]] if app.router.touch_enabled else OS.get_keycode_string(app.router.keyboard_bindings[actions[i]]), Vector2(94, y), 24, Color("ffcf4d"), 0, bold)
 		label(names[i], Vector2(291, y), 24, Color("c2d8e7"), 0, bold)
 		label(app.pad_button_label(app.router.gamepad_bindings[actions[i]]), Vector2(984, y), 23, Color("ffcf4d"), 0, bold)

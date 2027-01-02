@@ -2,6 +2,9 @@ extends SceneTree
 
 func _initialize() -> void:
 	var catalog := {"mechs": {}, "parts": {}, "stages": {}, "moves": {}}
+	_record_move(catalog.moves, Fighter.BURST, "special")
+	var gauntlet: GDScript = load("res://scripts/combat/gauntlet.gd")
+	catalog["gauntlet"] = {"bouts": gauntlet.BOUTS, "perks": gauntlet.PERKS}
 	for id in Roster.IDS:
 		var m := Roster.mech(id)
 		_record_move(catalog.moves, m.light, "light")

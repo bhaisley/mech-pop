@@ -47,7 +47,7 @@ def main():
         server = LocalGame(("127.0.0.1", 0), handler)
     with server:
         url = f"http://127.0.0.1:{server.server_port}/"
-        print(f"MECH POP · Studio Light\n{url}\nKeep this window open while playing. Press Control-C to stop.", flush=True)
+        print(f"MECH POP · Overdrive\n{url}\nKeep this window open while playing. Press Control-C to stop.", flush=True)
         if not args.no_browser:
             webbrowser.open(url)
         try:

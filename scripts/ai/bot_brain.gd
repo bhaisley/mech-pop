@@ -8,6 +8,7 @@ var attack_delay: float = 0.0
 var jump_delay: float = 0.0
 var dodge_delay: float = 0.0
 var salvage_delay: float = 0.0
+var overdrive_delay: float = 0.0
 var last_steals: int = 0
 var target_slot: int = -1
 var intent: StringName = &"approach"
@@ -46,7 +47,7 @@ func command(fighter: Fighter, session: Node, delta: float) -> FighterCommand:
 		decision_time = [0.28, 0.17, 0.10][difficulty]
 		var best: float = INF
 		for other in session.fighters:
-			if other == fighter or not other.alive():
+			if not session.hostile(fighter, other) or not other.alive():
 				continue
 			var cost: float = fighter.position.distance_to(other.position)
 			if other.slot == target_slot:
@@ -59,6 +60,14 @@ func command(fighter: Fighter, session: Node, delta: float) -> FighterCommand:
 	if target_slot < 0:
 		return result
 	var enemy: Fighter = session.fighters[target_slot]
+	if fighter.can_overdrive():
+		overdrive_delay -= delta
+		# Burst out of a bad exchange quickly. Otherwise wait for someone to be in range.
+		var close: bool = fighter.position.distance_to(enemy.position) < 240.0
+		if overdrive_delay <= 0.0 and (fighter.stun > 0.0 or (close and enemy.can_be_hit())):
+			result.overdrive = true
+	else:
+		overdrive_delay = [1.6, 0.7, 0.25][difficulty]
 	var goal: Vector2 = enemy.position
 	var collectible: SalvageBody = null
 	var salvage_score: float = 450.0
@@ -111,7 +120,7 @@ func command(fighter: Fighter, session: Node, delta: float) -> FighterCommand:
 		result.jump_pressed = true
 		jump_delay = 0.4
 	if collectible:
-		if equipped and equipped.definition.action == &"magnet" and fighter.special_cooldown <= 0.0 and absf(difference.y) < 195.0 and absf(difference.x) > fighter.data.pickup_reach and absf(difference.x) < 510.0:
+		if equipped and equipped.definition.action == &"magnet" and fighter.special_cooldown <= 0.0 and absf(difference.y) < 195.0 and absf(difference.x) > fighter.pickup_reach() and absf(difference.x) < 510.0:
 			result.special = true
 		return result
 	# Attack range uses the opponent, not the safe movement destination.

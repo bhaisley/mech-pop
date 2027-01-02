@@ -62,6 +62,9 @@ func _draw() -> void:
 		var core_color: Color = Color("e957d9") if fighter.part(&"shell") == null else tint
 		draw_rect(Rect2(x + 112, y + 52, 237, 17), Color("2c3c51"))
 		draw_rect(Rect2(x + 112, y + 52, 237 * fighter.core / 100.0, 17), core_color)
+		var charge: float = clampf(fighter.overdrive_time / Fighter.OVERDRIVE_SECONDS, 0.0, 1.0) if fighter.overdriven() else fighter.overdrive / Fighter.OVERDRIVE_FULL
+		draw_rect(Rect2(x + 112, y + 71, 237, 4), Color("2c3c51"))
+		draw_rect(Rect2(x + 112, y + 71, 237 * charge, 4), Color("fff3b0") if charge >= 1.0 or fighter.overdriven() else Color("ff8a3d"))
 		text_at(str(ceili(fighter.core)), Vector2(x + 363, y + 69), 23, core_color)
 		var arm: PartInstance = fighter.part(&"weapon_arm")
 		var shell: PartInstance = fighter.part(&"shell")
@@ -75,11 +78,11 @@ func _draw() -> void:
 			text_at("[%s]  %s" % [key, nearest.part.definition.display_name], Vector2(x + 18, y - 20), 26, Color("ffdc58"))
 	draw_rect(Rect2(0, logical_height - 38, 1920, 38), Color("111f32"))
 	var binds: Dictionary = session.input_router.keyboard_bindings
-	var prompt: String = "%s JUMP   %s LIGHT   %s + DIRECTION BREAKER   %s SPECIAL   %s DODGE   %s SALVAGE   ESC PAUSE" % [OS.get_keycode_string(binds[&"jump"]), OS.get_keycode_string(binds[&"light"]), OS.get_keycode_string(binds[&"heavy"]), OS.get_keycode_string(binds[&"special"]), OS.get_keycode_string(binds[&"dodge"]), OS.get_keycode_string(binds[&"salvage"])]
+	var prompt: String = "%s JUMP   %s LIGHT   %s + DIRECTION BREAKER   %s SPECIAL   %s DODGE   %s SALVAGE   %s OVERDRIVE   ESC PAUSE" % [OS.get_keycode_string(binds[&"jump"]), OS.get_keycode_string(binds[&"light"]), OS.get_keycode_string(binds[&"heavy"]), OS.get_keycode_string(binds[&"special"]), OS.get_keycode_string(binds[&"dodge"]), OS.get_keycode_string(binds[&"salvage"]), OS.get_keycode_string(binds[&"overdrive"])]
 	if session.input_router.devices.has(PlayerInputRouter.TOUCH):
 		prompt = "LEFT THUMB MOVE + AIM   •   RIGHT THUMB ACTIONS   •   CRACK A PART, BREAK IT, THEN TAP SALVAGE"
 	elif not session.input_router.devices.has(PlayerInputRouter.KEYBOARD):
-		prompt = "SOUTH JUMP   WEST LIGHT   NORTH + DIRECTION BREAKER   EAST SPECIAL   LB DODGE   RB SALVAGE   START PAUSE"
+		prompt = "SOUTH JUMP   WEST LIGHT   NORTH + DIRECTION BREAKER   EAST SPECIAL   LB DODGE   RB SALVAGE   R3 OVERDRIVE   START PAUSE"
 	text_at(prompt, Vector2(277, logical_height - 12), 22, Color("95b6cc"))
 	if notice_time > 0 and session.phase == &"fight":
 		var width: float = font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x + 58
@@ -101,7 +104,7 @@ func _draw() -> void:
 					continue
 				_draw_world_rect(fighter.hurt_rect(), Color(0.4, 1.0, 0.7, 0.65), sx, sy)
 				if fighter.attack and fighter.attack.is_active(fighter.attack_time):
-					_draw_world_rect(fighter.attack.hit_rect(fighter.position, fighter.facing), Color(1, 0.4, 0.2, 0.8), sx, sy)
+					_draw_world_rect(fighter.attack_rect(fighter.attack, fighter.position), Color(1, 0.4, 0.2, 0.8), sx, sy)
 
 func _module(x: float, y: float, item: PartInstance, empty: String, width: float) -> void:
 	var tint: Color = Color("ed6eda") if item == null else (Color("ffdb60") if item.is_cracked() else Color("b4d0de"))
@@ -131,6 +134,10 @@ func _notice(kind: StringName, payload: Dictionary) -> void:
 	elif kind == &"snap" and payload.stolen:
 		notice = "%s STOLE %s!" % [payload.fighter.data.display_name, payload.part.definition.display_name.to_upper()]
 		notice_time = 2.1
+		notice_color = Roster.PLAYER_COLORS[payload.fighter.slot]
+	elif kind == &"overdrive":
+		notice = "%s OVERDRIVE!" % payload.fighter.data.display_name
+		notice_time = 1.8
 		notice_color = Roster.PLAYER_COLORS[payload.fighter.slot]
 	elif kind == &"final_thirty":
 		notice = "FINAL 30!   EVERY POP COUNTS"

@@ -53,6 +53,9 @@
   let loose = new Map(), shots = new Map(), effects = [], frame = null, centerX = 0, centerY = 3.2, size = 13,
       shake = 0;
   const releases = new Map();
+  let punch = null, scales = [], auras = [], floaters = [], flashed = 0;
+  const flashLayer = document.querySelector('#impact');
+  const human = f => f && f.device !== -2;
 
   function mount(destination) {
     destination.append(renderer.domElement);
@@ -129,6 +132,9 @@
     fighters = [];
     labels = [];
     pickupLabels = [];
+    auras = [];
+    floaters = [];
+    punch = null;
     fieldLabels.replaceChildren();
     loose.clear();
     releases.clear();
@@ -165,9 +171,13 @@
     stage = catalog.stages[config.stage];
     rects = stage.platforms.map(r => r.slice());
     arena = MechArenas.create(battle, config.stage, stage);
-    fighters = config.characters.map(id => {
+    scales = config.characters.map((_, i) => config.scales?.[i] || 1);
+    floaters = [];
+    punch = null;
+    fighters = config.characters.map((id, i) => {
       const f = MechModels.create(id);
-      f.root.scale.setScalar(catalog.mechs[id].height / 246);
+      f.bodyScale = scales[i];
+      f.root.scale.setScalar(catalog.mechs[id].height / 246 * scales[i]);
       f.root.visible = false;
       battle.add(f.root);
       f.guardCue = mesh(battle,loop,flat(0xffd474));
@@ -175,6 +185,7 @@
       return f;
     });
     combatEffects = MechCombatEffects.create(battle, fighters, reducedMotion);
+    auras = config.characters.map((id, i) => aura(catalog.mechs[id].energy, scales[i]));
     labels = fighters.map((_, i) => {
       const label = document.createElement('span');
       label.className = 'player-mark';
@@ -377,6 +388,75 @@
     });
     return root;
   }
+  // Overdrive reads at a glance: a hot ring underfoot and shards circling the chassis.
+  function aura(color, scale) {
+    const root = new T.Group(), shards = [];
+    const ring = mesh(root, loop, flat('#ffe27a')), outer = mesh(root, loop, flat(color));
+    ring.rotation.x = outer.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 6; i++) shards.push(mesh(root, crystal, flat(i % 2 ? color : '#fff3b0')));
+    root.visible = false;
+    battle.add(root);
+    return {root, ring, outer, shards, scale, color, next: 0};
+  }
+  function drawAura(a, f, t) {
+    a.root.visible = f.burn > 0 && !f.dead;
+    if (!a.root.visible) return;
+    const x = f.x / 100, y = -f.y / 100, h = catalog.mechs[f.id].height / 100 * a.scale;
+    // Flicker out over the last second so the end is never a surprise.
+    const k = Math.min(1, f.burn), beat = reducedMotion ? 0 : Math.sin(t * 17) * .05;
+    a.root.position.set(x, y, 0);
+    a.ring.position.y = a.outer.position.y = .07;
+    a.ring.scale.setScalar((.62 + beat) * a.scale * (.4 + .6 * k));
+    a.outer.scale.setScalar((.86 - beat) * a.scale * (.4 + .6 * k));
+    a.shards.forEach((shard, i) => {
+      const angle = i / 6 * Math.PI * 2 + (reducedMotion ? 0 : t * 4.6), rise = (i * .37 + (reducedMotion ? 0 : t * .9)) % 1;
+      shard.position.set(Math.cos(angle) * .74 * a.scale, h * (.12 + .95 * rise), Math.sin(angle) * .55);
+      const size = .15 * k * Math.sin(Math.PI * Math.min(1, rise + .08)) * a.scale;
+      shard.scale.set(size * .34, size * 1.5, size * .34);
+    });
+    if (t >= a.next || t < a.next - 1) {
+      a.next = t + .085;
+      a.beats = (a.beats || 0) + 1;
+      if (a.beats % 3 === 0) pipeline.pulse(x, y + h * .5, a.color, 1.6 * k, .28);
+      if (!reducedMotion && effects.length < 56) {
+        const side = Math.random() - .5;
+        effect(crystal, Math.random() < .5 ? '#ffe27a' : a.color, x + side * .9, y + Math.random() * h * .6,
+            -f.vx / 700 + side, 2.2 + Math.random() * 1.6, Math.PI / 2, .22, .045, .34);
+      }
+    }
+  }
+  // Short world-anchored words, such as a combo count over the mech taking it.
+  function floater(x, y, words, color, kind = '') {
+    if (mode !== 'battle') return;
+    const el = document.createElement('b');
+    el.className = 'floater ' + kind;
+    el.textContent = words;
+    el.style.setProperty('--slot', color);
+    fieldLabels.append(el);
+    floaters.push({el, x, y, until: performance.now() + 850});
+    if (floaters.length > 8) floaters.shift().el.remove();
+  }
+  function drawFloaters() {
+    const now = performance.now();
+    floaters = floaters.filter(item => {
+      if (now >= item.until) {
+        item.el.remove();
+        return false;
+      }
+      const p = fieldPoint(item.x, item.y);
+      item.el.style.left = p.x + 'px';
+      item.el.style.top = p.y + 'px';
+      return true;
+    });
+  }
+  // One soft wash per big moment. The gap between washes keeps it from strobing.
+  function flash(color, strength) {
+    const now = performance.now();
+    if (reducedMotion || !flashLayer?.animate || now - flashed < 420) return;
+    flashed = now;
+    flashLayer.style.setProperty('--flash', color);
+    flashLayer.animate([{opacity: strength}, {opacity: 0}], {duration: 360, easing: 'ease-out'});
+  }
   function effect(geometry, color, x, y, vx, vy, angle, sx, sy, life, spin = 0, gravity = 0, debris = false) {
     if (effects.length >= 96)
       return;
@@ -432,6 +512,12 @@
       y = clamp(y, centerY - size*.40, centerY + size*.40);
       e = {...e, x: x*100, y: -y*100};
       shedArmor(fighters[e.fighter],x,y);
+      const people = data.fighters.filter(human).length, involved = human(f) || human(data.fighters[e.credited]);
+      const decisive = Boolean(data.outcome);
+      if (involved || decisive) {
+        punch = {x, y, start: performance.now(), life: decisive ? 950 : 480, depth: decisive ? .30 : people > 1 ? .06 : .15};
+        flash(catalog.mechs[f.id].energy, decisive ? .5 : .32);
+      }
     }
     combatEffects.event(e, data);
     if (e.kind === 'hit') {
@@ -471,6 +557,22 @@
         effect(crystal, e.kind === 'repair' ? '#8cffa8' : color, x+dx, y+dy, -dx*3, -dy*3,
             a, .19, .047, .31);
       }
+    } else if (e.kind === 'overdrive') {
+      pipeline.pulse(x,y,'#ffd75e',10,.42);
+      const count = reducedMotion ? 4 : 18;
+      for (let i = 0; i < count; i++) {
+        const a = i/count*2*Math.PI, speed = 7.5+Math.random()*3;
+        effect(crystal, i%2 ? color : '#fff3b0', x+Math.cos(a)*.5, y+Math.sin(a)*.5, Math.cos(a)*speed, Math.sin(a)*speed,
+            a, .62, .06, .30+Math.random()*.12);
+      }
+      shake = Math.max(shake,.17);
+      if (human(f)) flash('#ffd75e',.34);
+    } else if (e.kind === 'land') {
+      const count = reducedMotion ? 2 : 4;
+      for (let i = 0; i < count; i++) {
+        const side = i%2 ? 1 : -1;
+        effect(orb, '#dfe8ee', x+side*.2, y-.84, side*(1.4+i*.35), .5, 0, .11, .07, .20+i*.02);
+      }
     } else if (e.kind === 'jump' || e.kind === 'dodge') {
       const dir = f?.facing || 1;
       for (let i = 0; i < 3; i++)
@@ -503,13 +605,13 @@
         y1 = Math.max(y1, -cannon[3] / 100 + 1);
       }
     }
-    for (const f of frame.fighters)
+    for (const [i, f] of frame.fighters.entries())
       if (!f.dead) {
         const x = clamp(f.x / 100, -17, 17), y = clamp(-f.y / 100, -6, 13);
         x0 = Math.min(x, x0);
         x1 = Math.max(x, x1);
         y0 = Math.min(y, y0);
-        y1 = Math.max(y + 2.2, y1);
+        y1 = Math.max(y + 2.2 * scales[i], y1);
       }
     // A side-on camera includes the action even on a narrow portrait display.
     const h = Math.max(duel ? 7.6 : 8.8, y1 - y0 + 2.35, (x1 - x0 + (duel ? 2.8 : 3.5)) / aspect);
@@ -520,7 +622,16 @@
     centerY = T.MathUtils.lerp(centerY, cy, 1 - Math.exp(-dt * rate));
     shake = Math.max(0, shake - dt * .85);
     const wobble = reducedMotion ? 0 : shake;
-    lens(size, centerX + Math.sin(frame.time * 103) * wobble, centerY + Math.cos(frame.time * 117) * wobble, .13);
+    // Lean toward a KO and ease back. Framing underneath keeps tracking everyone.
+    let close = 0;
+    if (punch) {
+      const k = (performance.now() - punch.start) / punch.life;
+      if (k >= 1) punch = null;
+      else if (!reducedMotion) close = punch.depth * T.MathUtils.smoothstep(k, 0, .12) * (1 - T.MathUtils.smoothstep(k, .5, 1));
+    }
+    const lean = close * 1.9;
+    lens(size * (1 - close), T.MathUtils.lerp(centerX, punch?.x ?? centerX, lean) + Math.sin(frame.time * 103) * wobble,
+        T.MathUtils.lerp(centerY, punch?.y ?? centerY, lean) + Math.cos(frame.time * 117) * wobble, .13);
   }
   function fieldPoint(x, y) {
     vector.set(x/100,-y/100,.25).project(camera);
@@ -530,9 +641,9 @@
     // Keep a full label outside the action. Only a thin leader enters the scrum.
     const occupied = [];
     const pixels = height/size;
-    for (const f of frame.fighters) {
+    for (const [i, f] of frame.fighters.entries()) {
       if (f.dead) continue;
-      const p = fieldPoint(f.x,f.y), h = catalog.mechs[f.id].height/100*pixels;
+      const p = fieldPoint(f.x,f.y), h = catalog.mechs[f.id].height/100*pixels*scales[i];
       occupied.push({l:p.x-h*.55, r:p.x+h*.55, t:p.y-h-8, b:p.y+5});
     }
     frame.fighters.forEach((f,i) => {
@@ -602,10 +713,12 @@
         unit.guardCue.rotation.y = f.facing*.45;
       }
       combatEffects.updateFighter(i, f, motion, t);
+      drawAura(auras[i], f, t);
       const marker = labels[i];
       marker.hidden = f.dead;
+      marker.classList.toggle('burning', f.burn > 0);
       if (!f.dead) {
-        vector.set(x, y + meta.height / 100 + .22, z).project(camera);
+        vector.set(x, y + meta.height / 100 * scales[i] + .22, z).project(camera);
         marker.style.left = ((vector.x + 1) * 50) + '%';
         marker.style.top = ((1 - vector.y) * 50) + '%';
         marker.style.opacity = f.safe ? '.7' : '1';
@@ -616,6 +729,7 @@
       if (frame.time-release.time > .40) releases.delete(uid);
     syncEntities(loose, frame.parts, dropped, drawPart);
     placePickupLabels();
+    drawFloaters();
     syncEntities(shots, frame.shots, projectile, (node, a) => {
       node.position.set(a[2] / 100, -a[3] / 100, .28);
       if (a[1] === 'disc') {
@@ -671,6 +785,6 @@
       drawBattle(paused ? 0 : Math.min(.1, delta));
     pipeline.draw(time,delta,target,mode === 'preview' ? previewUnits : fighters,shots,paused);
   }
-  window.MechView = {hangar, choose, previewStage, start, accept, draw, colors,
+  window.MechView = {hangar, choose, previewStage, start, accept, draw, colors, floater, flash,
     graphics: pipeline.stats, setGraphics: pipeline.configure};
 })();

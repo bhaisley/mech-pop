@@ -56,7 +56,7 @@ for item in assets.values():
 asset_commit = subprocess.check_output(["git", "log", "-1", "--format=%H", "--", "characters", "modules", "stages", "audio", "art_source", "ui/portraits"], cwd=ROOT, text=True).strip()
 recipe = "tools/bake_render_maps.py"
 manifest = {
-    "version": "0.7.0-web",
+    "version": "0.8.0-web",
     "asset_source_commit": asset_commit,
     "lighting_recipe": {
         "source": recipe,

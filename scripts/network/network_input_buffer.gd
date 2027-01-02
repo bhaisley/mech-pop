@@ -14,14 +14,14 @@ var rejected: int = 0
 var skipped: int = 0
 
 static func pack(sequence: int, command: FighterCommand) -> Array:
-	var bits: int = int(command.jump_pressed) | (int(command.jump_held) << 1) | (int(command.light) << 2) | (int(command.heavy) << 3) | (int(command.special) << 4) | (int(command.dodge) << 5) | (int(command.salvage) << 6)
+	var bits: int = int(command.jump_pressed) | (int(command.jump_held) << 1) | (int(command.light) << 2) | (int(command.heavy) << 3) | (int(command.special) << 4) | (int(command.dodge) << 5) | (int(command.salvage) << 6) | (int(command.overdrive) << 7)
 	return [sequence, command.move.clamp(Vector2(-1, -1), Vector2.ONE), bits]
 
 static func valid(frame: Variant) -> bool:
 	if not frame is Array or frame.size() != 3: return false
 	if not frame[0] is int or frame[0] < 1 or frame[0] > 2147483647: return false
 	if not frame[1] is Vector2 or not frame[1].is_finite() or absf(frame[1].x) > 1.0 or absf(frame[1].y) > 1.0: return false
-	return frame[2] is int and frame[2] >= 0 and frame[2] <= 127
+	return frame[2] is int and frame[2] >= 0 and frame[2] <= 255
 
 static func unpack(frame: Array) -> FighterCommand:
 	var result := FighterCommand.new()
@@ -34,6 +34,7 @@ static func unpack(frame: Array) -> FighterCommand:
 	result.special = bool(bits & 16)
 	result.dodge = bool(bits & 32)
 	result.salvage = bool(bits & 64)
+	result.overdrive = bool(bits & 128)
 	return result
 
 func push(frames: Array, now: float) -> bool:
@@ -83,6 +84,7 @@ func take(now: float) -> FighterCommand:
 					combined.special = combined.special or previous.special
 					combined.dodge = combined.dodge or previous.dodge
 					combined.salvage = combined.salvage or previous.salvage
+					combined.overdrive = combined.overdrive or previous.overdrive
 				pending.erase(sequence)
 				skipped += 1
 			consumed = cutoff

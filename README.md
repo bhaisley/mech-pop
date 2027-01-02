@@ -4,9 +4,19 @@
 
 A colorful, four-player arena fighter built around **FIGHT → BREAK → STEAL → REBUILD → POP**. Knock a weapon loose, grab it, and turn it against its former owner. The mech you start with isn't the mech you finish with.
 
-**[Play MECH★POP 0.7.0 online](https://bhaisley.github.io/mech-pop/)** · [Download the browser build](https://github.com/bhaisley/mech-pop/releases/tag/v0.7.0-web) · [Mac preview](https://github.com/bhaisley/mech-pop/releases/tag/v0.2.0-preview.16) · [Build from source](docs/BUILD.md)
+**[Play MECH★POP 0.8.0 online](https://bhaisley.github.io/mech-pop/)** · [Download the browser build](https://github.com/bhaisley/mech-pop/releases/tag/v0.8.0-web) · [Mac preview](https://github.com/bhaisley/mech-pop/releases/tag/v0.2.0-preview.16) · [Build from source](docs/BUILD.md)
 
 ## Browser edition
+
+**Overdrive · v0.8.0** adds a comeback meter, an eight-bout solo run and a lot more punch.
+
+![Nova igniting Overdrive in front of Titan Terra in the last Gauntlet bout](docs/media/overdrive.webp)
+
+**Overdrive.** Landing hits, taking them, breaking parts and stealing gear all fill the orange bar under your Core. When it is full, press **T** on the one-handed layout, **I** on Classic, the **right trigger** on a controller or the **Overdrive** button on a touchscreen. A shockwave clears the space around you. For the next seven seconds you move faster, your specials recharge more than twice as fast, and your hits wear parts down harder. The meter fills half again as fast in the final thirty seconds. Bots use it too. It works in Pop Rush, the Gauntlet, Friend Duels and private rooms.
+
+**The Gauntlet.** Choose it in the hangar and take one mech through eight bouts on three lives. Gear you steal stays with you, patched up between fights. Each win offers three upgrades. Pick one. Bout eight is the Titan: half again your size and much harder to knock around. Runs save between bouts in your browser, along with your best score and a mark for each mech that clears it.
+
+**Impact.** In local play, your pops land in slow motion, and the one that decides a Gauntlet bout hangs longest. The camera leans in, combos count up, and double pops, streaks and paybacks get called out. Controllers rumble, and the music speeds up in the last thirty seconds. Results name the winner’s finishing gear and the match’s standout players. Reduced motion turns off the slow motion, camera moves and flashes.
 
 **Studio Light · v0.7.0** brings changing reflections to armor, softer shadows underfoot, and a distinct lighting setup to the hangar and each of the eight arenas. Steal a weapon and its painted or brushed finish goes with it.
 
@@ -43,7 +53,7 @@ In any match, move close to a loose part to see its name and your pickup button.
 
 Choose a mech, pick an arena and press **Launch match**. The first player uses the keyboard on desktop and on-screen controls on a touchscreen. The other three slots start as bots. Press a button on your controller, then choose it under **P1 input** or the input menu for another player.
 
-The **One-handed WASD** layout puts combat under your left hand. Move with **A/D**, aim with **W/S**, jump with **Space**, and use **Q** for a light attack, **E** for a breaker and **R** for your weapon special. **Shift** dodges and **F** salvages. Open **Controls** in the hangar or pause menu to rebind a key or select the **Classic** layout. Your browser remembers your choice.
+The **One-handed WASD** layout puts combat under your left hand. Move with **A/D**, aim with **W/S**, jump with **Space**, and use **Q** for a light attack, **E** for a breaker and **R** for your weapon special. **Shift** dodges, **F** salvages and **T** ignites a full Overdrive meter. Open **Controls** in the hangar or pause menu to rebind a key or select the **Classic** layout. Your browser remembers your choice.
 
 [![Nova on the Three.js turntable with the twelve-mech roster and match settings](docs/media/browser-hangar.webp)](https://bhaisley.github.io/mech-pop/)
 

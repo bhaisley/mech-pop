@@ -72,10 +72,10 @@ func nearest(fighter: Fighter) -> SalvageBody:
 		if body.part.state != &"loose" or body.age < 0.15: continue
 		var offset := body.position - origin
 		var distance := offset.length()
-		if distance >= fighter.data.pickup_reach: continue
+		if distance >= fighter.pickup_reach(): continue
 		# A neutral stick keeps nearest-part selection. A deliberate aim favors
 		# the reachable item in that direction; physical reach never changes.
-		var cost := distance - fighter.data.pickup_reach * maxf(0.0, aim.dot(offset.normalized()))
+		var cost := distance - fighter.pickup_reach() * maxf(0.0, aim.dot(offset.normalized()))
 		if cost < best_cost:
 			best_cost = cost
 			closest = body
@@ -146,7 +146,7 @@ func commit_claim(fighter: Fighter) -> void:
 	if old:
 		_drop(fighter, old, Vector2(-fighter.facing * 180.0, -300.0), &"swap")
 	if item.fresh_coupler:
-		item.condition = item.definition.maximum * 0.5
+		item.condition = item.definition.maximum * fighter.perk(&"coupler", 0.5)
 		item.fresh_coupler = false
 	_remove_entity(item)
 	item.state = &"equipped"
@@ -157,6 +157,7 @@ func commit_claim(fighter: Fighter) -> void:
 	fighter.attach_time = 0.0
 	if item.original_owner != fighter.slot:
 		fighter.steals += 1
+		fighter.charge_overdrive(6.0)
 	session.broadcast(&"snap", {"fighter": fighter, "part": item, "stolen": item.original_owner != fighter.slot})
 
 func step(delta: float) -> void:

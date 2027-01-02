@@ -18,6 +18,8 @@
     mag_fork: 'Reel gear', gale_disc: 'Throw disc', gate_shield: 'Parry', echo_bell: 'Echo strike'
   };
   let countdown = '', hud = [], lastHud = 0, lastBanner = 0, finished = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let running = false, stocks = [], feats = [], firstPop = true, calloutTimer, charged = false;
   try {
     roomServer = localStorage.getItem('mechpop.roomServer') || '';
   } catch {
@@ -197,7 +199,8 @@
       ['left', 'Move left', 'Stick / D-pad'], ['right', 'Move right'], ['up', 'Aim up'], ['down', 'Aim down'],
       ['jump', 'Jump / double jump', 'A / Cross'], ['light', 'Light attack', 'X / Square'],
       ['heavy', 'Directional breaker', 'Y / Triangle'], ['special', 'Weapon special', 'B / Circle'],
-      ['dodge', 'Dodge / air boost', 'Left shoulder'], ['salvage', 'Salvage / swap', 'Right shoulder']
+      ['dodge', 'Dodge / air boost', 'Left shoulder'], ['salvage', 'Salvage / swap', 'Right shoulder'],
+      ['overdrive', 'Overdrive (full meter)', 'Right trigger']
     ]) {
       const row = rows.insertRow(), button = node('button', '', 'binding-key'), alias = node('small');
       row.append(node('td', name));
@@ -266,6 +269,7 @@
     const guide = node('details', undefined, 'match-guide');
     guide.append(node('summary', 'How to play'),
         node('p', 'Watch for a rattling mount. An upward breaker launches the part high, a level breaker sends it forward, and a downward slam drops it close. Press salvage beside the part to pull it in. A hit can interrupt the catch. Break an exposed core or send a rival out for +1. An uncredited KO costs you a point. Core damage breaks score ties.'),
+        node('p', 'Fighting fills the orange Overdrive meter, and a KO against you adds a little more. When it is full, press Overdrive to blast nearby rivals away, even in the middle of their combo. For seven seconds you move faster, recharge specials faster and break parts sooner.'),
         node('p', 'For couch play, select a player tab and assign a connected controller. Press a controller button to make it available. Choose Touch for on-screen controls.'));
     if (screen === 'hangar' || duel) {
       guide.append(node('p', 'Compare pickup controls in practice. Both trials drop a cannon and a shell together.'),
@@ -326,7 +330,7 @@
       img.src = 'game/assets/pilots/' + id + '.webp';
       img.alt = '';
       img.draggable = false;
-      b.append(img, node('strong', mechs[id].name), node('span', '', 'occupied'));
+      b.append(img, node('strong', mechs[id].name), node('span', '', 'laurel'), node('span', '', 'occupied'));
       b.onclick = () => selectMech(id);
       $('roster').append(b);
     }
@@ -341,14 +345,18 @@
     }
     for (const b of $('roster').children) {
       const occupants = roster.flatMap((v, i) => v === b.dataset.id ? ['P' + (i + 1)] : []);
-      const badge = b.lastElementChild;
+      const badge = b.lastElementChild, clears = gauntlet.clears(b.dataset.id), laurel = b.querySelector('.laurel');
+      laurel.hidden = !clears;
+      laurel.textContent = '★' + (clears > 1 ? clears : '');
+      laurel.title = 'Gauntlet cleared';
       badge.hidden = !occupants.length;
       badge.textContent = occupants.join(' ');
       badge.style.setProperty('--slot', colors[roster.indexOf(b.dataset.id)] || colors[0]);
       b.setAttribute('aria-pressed', String(b.dataset.id === id));
-      b.setAttribute('aria-label', 'Choose ' + mechs[b.dataset.id].name);
+      b.setAttribute('aria-label', 'Choose ' + mechs[b.dataset.id].name + (clears ? ', Gauntlet cleared' : ''));
     }
     text('roster-player', 'Player ' + (slot + 1));
+    text('gauntlet-note', gauntlet.summary());
     text('mech-name', m.name);
     text('ghost-name', m.name.toUpperCase());
     text('chassis-number', String(ids.indexOf(id) + 1).padStart(2, '0') + ' / ' + String(ids.length).padStart(2, '0'));
@@ -423,7 +431,7 @@
                  });
                  // Cache the engine separately from the smaller game pack. Its
                  // move timeline must match the version of the renderer in HTML.
-                 Promise.all([engine.init(path), engine.preloadFile(path + '.pck?v=8', 'sim.pck')])
+                 Promise.all([engine.init(path), engine.preloadFile(path + '.pck?v=9', 'sim.pck')])
                      .then(() => engine.start()).catch(reject);
                } catch (error) {
                  reject(error);
@@ -451,7 +459,11 @@
     show('error', title);
     body.append(node('p', error.message || String(error)), action('Back', back || dismiss, true));
   }
-  async function launch(practice = false, trial = '', scramble = false) {
+  function soloDevice() {
+    return devices[slot] !== BOT ? devices[slot] : devices.find(d => d !== BOT)
+        ?? (matchMedia('(pointer:coarse)').matches ? TOUCH : KEYBOARD);
+  }
+  async function launch(practice = false, trial = '', scramble = false, run = null) {
     if (!view) {
       errorDialog(
           '3D graphics unavailable',
@@ -468,9 +480,13 @@
       await loadRuntime();
       if (ticket !== generation)
         return;
-      const trainee = devices[slot] !== BOT ? devices[slot] : devices.find(d => d !== BOT)
-          ?? (matchMedia('(pointer:coarse)').matches ? TOUCH : KEYBOARD);
+      const trainee = soloDevice();
+      if (run) {
+        dispatch('local', {...run, devices: [trainee, BOT, BOT, BOT], slow_motion: !calm.matches});
+        return;
+      }
       dispatch('local', {
+        slow_motion: !calm.matches,
         mode: practice ? 'cannon_duel' : 'pop_rush',
         pickup_trial: trial,
         contested: scramble,
@@ -487,9 +503,13 @@
   $('start').onclick = () => launch();
   $('duel-button').onclick = () => launch(true);
   $('scramble-button').onclick = () => launch(true, '', true);
-  function makeHud(chars) {
+  const gauntlet = MechGauntlet.create({
+    show, body, node, action, sound, leave: returnHangar, play: run => launch(false, '', false, run)
+  });
+  $('gauntlet-button').onclick = () => gauntlet.open(roster[slot]);
+  function makeHud(config) {
     $('hud').replaceChildren();
-    return chars.map((id, i) => {
+    return config.characters.map((id, i) => {
       const card = node('div', undefined, 'hud-card');
       card.style.setProperty('--slot', colors[i]);
       const img = node('img');
@@ -497,17 +517,23 @@
       img.alt = '';
       const data = node('div', undefined, 'hud-data'), name = node('div', undefined, 'hud-name'),
             score = node('em', '0');
-      name.append(node('small', 'P' + (i + 1)), node('span', mechs[id].name), score);
-      const meter = node('div', undefined, 'meter'), core = node('i');
-      meter.append(core);
+      name.append(node('small', 'P' + (i + 1)), node('span', (config.scales?.[i] > 1 ? 'Titan ' : '') + mechs[id].name), score);
+      const meter = node('div', undefined, 'meter'), ghost = node('s'), core = node('i');
+      meter.append(ghost, core);
+      const charge = node('div', undefined, 'charge'), fill = node('i');
+      charge.append(fill);
+      charge.hidden = duel;
       const gear = node('div', undefined, 'hud-gear'), weapon = node('span'), shell = node('span');
       gear.append(weapon, shell);
       const special = node('div', undefined, 'hud-special');
       special.hidden = true;
-      data.append(name, meter, gear, special);
+      const power = node('div', undefined, 'hud-power'), prompts = node('div', undefined, 'hud-prompts');
+      power.hidden = true;
+      prompts.append(special, power);
+      data.append(name, meter, charge, gear, prompts);
       card.append(img, data);
       $('hud').append(card);
-      return {score, core, meter, weapon, shell, special, lastWeapon: null, ready: false, highlightUntil: 0};
+      return {card, ghost, charge, fill, power, score, core, meter, weapon, shell, special, lastWeapon: null, ready: false, highlightUntil: 0};
     });
   }
   function begin(config) {
@@ -519,6 +545,14 @@
     contested = Boolean(config.contested);
     friend = config.friend;
     $('set-score').hidden = !friend;
+    running = Boolean(config.gauntlet);
+    if (!running) gauntlet.stop();
+    stocks = [];
+    firstPop = true;
+    charged = false;
+    feats = config.characters.map(() => ({combo: 0, comboUntil: 0, bestCombo: 0, streak: 0, multi: 0, multiUntil: 0, bestMulti: 0, nemesis: -1}));
+    clearCallout();
+    $('hud').style.setProperty('--seats', config.characters.length);
     battleDevices = config.devices;
     lastPoint = '';
     $('score-feed').replaceChildren();
@@ -533,20 +567,26 @@
     $('hangar').hidden = true;
     $('battle').hidden = false;
     $('touch').hidden = !battleDevices.includes(TOUCH);
-    text('arena-title', contested ? 'Cannon Scramble' : duel ? 'Cannon Duel' : stages[config.stage].name);
-    text('clock', duel || friend ? '1:30' : '3:00');
+    text('arena-title', running ? gauntlet.title() : contested ? 'Cannon Scramble' : duel ? 'Cannon Duel' : stages[config.stage].name);
+    text('clock', running ? '2:30' : duel || friend ? '1:30' : '3:00');
+    $('clock').classList.remove('closing');
+    $('field').classList.remove('closing');
     text('announcement', '');
     $('countdown').hidden = true;
     lastBanner = 0;
     controls.clear();
-    hud = makeHud(config.characters);
+    hud = makeHud(config);
     view.start(config);
     sound.prepare(config.characters);
     sound.music(config.stage);
     sound.sound('ready', .72);
+    if (running) callout(gauntlet.title(), stages[config.stage].name, gauntlet.isTitan() ? '#ff7d52' : '#ffe34a', 2400);
   }
   function returnHangar() {
     ++generation;
+    gauntlet.stop();
+    running = false;
+    clearCallout();
     if (/^#(?:duel|room)=/.test(location.hash))
       history.replaceState(null, '', location.pathname + location.search);
     friend = false;
@@ -600,6 +640,8 @@
     body.append(resumeButton, action('Controls', help), action('Graphics', showGraphics), action('Audio', showAudio), fullscreen, status);
     if (duel)
       body.append(action('Restart duel', () => launch(true, pickupTrial, contested)));
+    if (running)
+      body.append(node('p', 'Leaving now keeps your run. It picks up at the start of this bout.'));
     body.append(action('Return to hangar', returnHangar));
     resumeButton.focus();
   }
@@ -617,6 +659,11 @@
     finished = true;
     controls.clear();
     sound.pause();
+    clearCallout();
+    if (running) {
+      gauntlet.finished(frame);
+      return;
+    }
     if (duel) {
       const won = frame.duelStep === 'done';
       show('results', won ? (contested ? 'Scramble won!' : 'Cannon hit!') : 'Try the duel again');
@@ -645,6 +692,8 @@
     show('results', setWinner >= 0 ? playerLabel(frame.fighters[setWinner], setWinner) + ' wins the set' : lead);
     if (friend)
       body.append(node('p', 'First to two · ' + setScore(frame.setWins), 'set-tally'));
+    if (winners.length === 1)
+      body.append(podium(frame, winners[0]));
     const t = node('table', undefined, 'results-table'), head = t.insertRow();
     const topScore = Math.max(...frame.fighters.map(f => f.score));
     const tied = frame.fighters.filter(f => f.score === topScore).length > 1;
@@ -660,6 +709,8 @@
         row.append(node('td', String(value)));
     });
     body.append(t);
+    const honours = awards(frame);
+    if (honours) body.append(honours);
     if (tied) {
       const deciding = frame.fighters[winners[0]];
       const note = winners.length === 1 ? playerLabel(deciding, winners[0]) + ' wins on ' + damage(deciding) + ' core damage.'
@@ -685,6 +736,34 @@
     else
       body.append(action('Rematch', () => launch(), true));
     body.append(action('Return to hangar', returnHangar));
+  }
+  function podium(frame, winner) {
+    const f = frame.fighters[winner], hero = node('div', undefined, 'victor'), art = node('img'), words = node('div');
+    art.src = 'game/assets/pilots/' + f.id + '.webp';
+    art.alt = '';
+    const own = f.weapon[0] === mechs[f.id].weapon;
+    words.append(node('small', 'P' + (winner + 1) + ' · ' + mechs[f.id].role), node('b', mechs[f.id].name),
+        node('span', parts[f.weapon[0]] ? (own ? 'Finished with the ' : 'Finished with a stolen ') + parts[f.weapon[0]].name : 'Finished bare-armed'));
+    hero.append(art, words);
+    hero.style.setProperty('--slot', colors[winner]);
+    return hero;
+  }
+  function awards(frame) {
+    const list = node('ul', undefined, 'awards');
+    const award = (title, value, floor, unit) => {
+      const scores = frame.fighters.map(value), top = Math.max(...scores);
+      // A shared best is nobody's award.
+      if (top < floor || scores.filter(n => n === top).length > 1) return;
+      const i = scores.indexOf(top), item = node('li');
+      item.style.setProperty('--slot', colors[i]);
+      item.append(node('b', title), node('span', playerLabel(frame.fighters[i], i)), node('small', top + ' ' + unit));
+      list.append(item);
+    };
+    award('Scrap royalty', f => f.steals, 2, 'steals');
+    award('Wrecking crew', f => f.breaks, 2, 'parts broken');
+    award('Chain reaction', (_, i) => feats[i].bestMulti, 2, 'KOs in a row');
+    award('Nonstop', (_, i) => feats[i].bestCombo, 5, 'hit combo');
+    return list.children.length ? list : null;
   }
   function gear(el, tuple, empty) {
     const [id, condition] = tuple, part = parts[id], label = part ? part.short : empty;
@@ -754,9 +833,9 @@
     const credited = e.credited >= 0 && e.credited !== e.fighter;
     if (credited) {
       const scorer = playerLabel(frame.fighters[e.credited], e.credited);
-      lastPoint = scorer + ' +1 · ' + (e.ringOut ? 'Ring-out on ' + victim : 'Broke ' + victim + '’s exposed core');
+      lastPoint = scorer + (running ? ' · ' : ' +1 · ') + (e.ringOut ? 'Ring-out on ' + victim : 'Broke ' + victim + '’s exposed core');
     } else {
-      lastPoint = victim + ' −1 · ' + (e.ringOut ? 'Fell out' : 'Lost core') + ' (uncredited)';
+      lastPoint = victim + (running ? ' · ' : ' −1 · ') + (e.ringOut ? 'Fell out' : 'Lost core') + ' (uncredited)';
     }
     const feed = $('score-feed'), line = node('li', lastPoint);
     line.style.setProperty('--slot', colors[credited ? e.credited : e.fighter]);
@@ -764,6 +843,92 @@
     feed.append(line);
     if (feed.children.length > 4)
       feed.firstElementChild.remove();
+  }
+  const isHuman = f => Boolean(f) && f.device !== BOT;
+  const isLocal = f => isHuman(f) && f.device !== REMOTE;
+  function clearCallout() {
+    clearTimeout(calloutTimer);
+    $('callout').hidden = true;
+  }
+  function callout(title, sub = '', color = '#ffe34a', hold = 1150) {
+    const el = $('callout');
+    clearTimeout(calloutTimer);
+    text('callout-title', title);
+    text('callout-sub', sub);
+    el.style.setProperty('--tone', color);
+    el.hidden = false;
+    if (!calm.matches)
+      el.animate([{transform: 'translate(-50%,-50%) skewX(-7deg) scale(1.9)', opacity: 0},
+        {transform: 'translate(-50%,-50%) skewX(-7deg) scale(.95)', opacity: 1, offset: .55},
+        {transform: 'translate(-50%,-50%) skewX(-7deg) scale(1)', opacity: 1}], {duration: 230, easing: 'ease-out'});
+    calloutTimer = setTimeout(clearCallout, hold);
+  }
+  function countHit(e, frame) {
+    const source = frame.fighters[e.source], victim = frame.fighters[e.fighter], feat = feats[e.source];
+    if (!source || !feat) return;
+    hud[e.fighter]?.card.animate?.(calm.matches ? [] : [{transform: 'translateX(0)'}, {transform: 'translateX(' + (e.breaker ? 6 : 3) + 'px)'},
+      {transform: 'translateX(-3px)'}, {transform: 'translateX(0)'}], 150);
+    controls.rumble(victim.device, e.breaker ? .7 : .3, .4, e.breaker ? 150 : 70);
+    controls.rumble(source.device, e.breaker ? .35 : 0, .3, 60);
+    if (e.armored) return;
+    feat.combo = frame.time < feat.comboUntil ? feat.combo + 1 : 1;
+    feat.comboUntil = frame.time + 1.15;
+    feat.bestCombo = Math.max(feat.bestCombo, feat.combo);
+    if (feat.combo >= 3 && isHuman(source)) {
+      view.floater(e.x, e.y - 90, feat.combo + ' hits', colors[e.source], feat.combo >= 6 ? 'hot' : '');
+      if (isLocal(source)) sound.synth('combo', feat.combo);
+    }
+  }
+  function celebrate(e, frame) {
+    const victim = frame.fighters[e.fighter], scorer = e.credited !== e.fighter ? frame.fighters[e.credited] : null;
+    const down = feats[e.fighter], opening = firstPop;
+    down.streak = down.combo = down.multi = 0;
+    controls.rumble(victim.device, 1, 1, 380);
+    firstPop = false;
+    if (!scorer) {
+      down.nemesis = -1;
+      return;
+    }
+    const feat = feats[e.credited], payback = feat.nemesis === e.fighter;
+    controls.rumble(scorer.device, .8, .6, 220);
+    if (payback) feat.nemesis = -1;
+    down.nemesis = e.credited;
+    feat.streak++;
+    feat.multi = frame.time < feat.multiUntil ? feat.multi + 1 : 1;
+    feat.multiUntil = frame.time + 7;
+    feat.bestMulti = Math.max(feat.bestMulti, feat.multi);
+    if (running) {
+      if (frame.outcome === 'clear') {
+        callout(gauntlet.isTitan() ? 'Titan down!' : 'Bout clear!', '', '#ffe34a', 1500);
+        return;
+      }
+      if (gauntlet.isTitan() && e.fighter === 1) {
+        callout('Second core online', 'It comes back overcharged', '#ff7d52', 1900);
+        return;
+      }
+    }
+    // Bots can go on a tear, but only people get the big letters for it.
+    const name = mechs[scorer.id].name, color = colors[e.credited];
+    if (isHuman(scorer)) {
+      if (feat.multi >= 4) callout('Mega pop!', name + ' · ' + feat.multi + ' in a row', color, 1500);
+      else if (feat.multi === 3) callout('Triple pop!', name, color, 1400);
+      else if (feat.multi === 2) callout('Double pop!', name, color);
+      else if (payback) callout('Payback!', name + ' got ' + mechs[victim.id].name + ' back', color);
+      else if (feat.streak >= 3) callout(feat.streak + ' pop streak', name, color);
+      else if (opening && frame.fighters.length > 2) callout('First pop!', name, color);
+      else callout(e.ringOut ? 'Ring out!' : 'Core pop!', name, color, 850);
+    } else if (isLocal(victim)) callout(e.ringOut ? 'Knocked out!' : 'Core popped!', name + ' got you', color, 1000);
+  }
+  function powerHint(h, f) {
+    const ready = f.charge >= 100, burning = f.burn > 0, local = isLocal(f) && !duel;
+    h.fill.style.width = clampPercent(burning ? f.burn / 7 * 100 : f.charge) + '%';
+    h.charge.classList.toggle('ready', ready);
+    h.charge.classList.toggle('burning', burning);
+    h.charge.title = 'Overdrive ' + Math.round(f.charge) + '%';
+    h.power.hidden = !local || f.dead || !(ready || burning);
+    const key = controls.actionLabel(f.device, 'overdrive');
+    const label = burning ? 'Overdrive ' + f.burn.toFixed(1) + 's' : key === 'Overdrive' ? 'Overdrive ready' : key + ' · Overdrive';
+    if (!h.power.hidden && h.power.textContent !== label) h.power.textContent = label;
   }
   function banner(value) {
     text('announcement', value);
@@ -777,7 +942,14 @@
         sound.sound('chassis/' + f.id + '_' + role, level, pan, priority, pitch);
     };
     switch (e.kind) {
+      case 'overdrive':
+        sound.synth('overdrive');
+        controls.rumble(f.device, 1, .8, 320);
+        if (isHuman(f)) callout('Overdrive!', mechs[f.id].name, colors[e.fighter], 900);
+        else view.floater(e.x, e.y - 130, 'Overdrive!', colors[e.fighter], 'hot');
+        break;
       case 'hit':
+        countHit(e, frame);
         if (e.armored) {
           chassis('guard', 1, 4, .91);
         } else {
@@ -814,8 +986,11 @@
         break;
       case 'core_pop':
         chassis('ko', 1, 5);
-        if (f)
+        if (f) {
           scorePoint(e, frame);
+          celebrate(e, frame);
+          if (isLocal(f) || isLocal(frame.fighters[e.credited])) sound.dip(running && frame.outcome ? 1.4 : .7);
+        }
         break;
       case 'dodge':
         chassis('boost', .62, 1);
@@ -835,7 +1010,10 @@
         break;
       case 'final_thirty':
         sound.sound('warning');
-        banner('Final 30 seconds');
+        banner(duel ? 'Final 30 seconds' : 'Final 30 · Overdrive charges faster');
+        sound.tempo(1.07);
+        $('clock').classList.add('closing');
+        $('field').classList.add('closing');
         break;
       case 'match_end':
         if (!duel || frame.duelStep === 'done')
@@ -847,6 +1025,7 @@
     if (screen !== 'battle')
       return;
     const frame = JSON.parse(data), now = performance.now();
+    if (frame.stocks) stocks = frame.stocks;
     view.accept(frame);
     for (const e of frame.events)
       feedback(e, frame);
@@ -872,11 +1051,18 @@
         text('set-score', setScore(frame.setWins));
       const seconds = Math.ceil(frame.remaining);
       text('clock', Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
+      const mine = frame.fighters.filter(isLocal), full = mine.some(f => f.charge >= 100 && !f.dead);
+      if (full && !charged) sound.synth('ready');
+      charged = full;
+      $('touch-overdrive').hidden = !frame.fighters.some(f => f.device === TOUCH && f.charge >= 100 && !f.dead);
       frame.fighters.forEach((f, i) => {
         const h = hud[i];
-        h.core.style.width = clampPercent(f.core) + '%';
+        h.core.style.width = h.ghost.style.width = clampPercent(f.core) + '%';
+        h.card.classList.toggle('danger', !f.dead && f.core <= 35 && !f.shell[0]);
+        h.card.classList.toggle('down', f.dead);
+        powerHint(h, f);
         h.meter.title = 'Core ' + Math.round(f.core) + '%';
-        h.score.textContent = f.score;
+        h.score.textContent = running ? '♥'.repeat(Math.max(0, stocks[i] ?? 1)) || 'Out' : f.score;
         gear(h.weapon, f.weapon, 'Bare arm');
         gear(h.shell, f.shell, 'Exposed');
         specialHint(h, f, frame.time);
@@ -887,10 +1073,6 @@
   }
   function setScore(wins) {
     return 'P1 ' + wins[0] + ' – ' + wins[1] + ' P2';
-  }
-  function friendDevice() {
-    return devices[slot] !== BOT ? devices[slot] : devices.find(d => d !== BOT)
-        ?? (matchMedia('(pointer:coarse)').matches ? TOUCH : KEYBOARD);
   }
   function friendError(message) {
     show('lost', 'Duel unavailable');
@@ -944,7 +1126,7 @@
     for (const id of ids) option(mech, mechs[id].name, id);
     mech.value = roster[slot];
     function inputs() {
-      const saved = input.value || String(friendDevice());
+      const saved = input.value || String(soloDevice());
       input.replaceChildren();
       for (const id of [KEYBOARD, TOUCH, ...controls.pads().map(pad => pad.index)])
         option(input, deviceName(id), id);
@@ -979,7 +1161,7 @@
     body.append(label, copy);
   }
   $('friend-button').onclick = () => openFriend(true, Array.from(crypto.getRandomValues(new Uint8Array(16)),
-      b => b.toString(16).padStart(2, '0')).join(''), friendDevice(), roster[slot]);
+      b => b.toString(16).padStart(2, '0')).join(''), soloDevice(), roster[slot]);
   window.addEventListener('hashchange', invited);
   function roomOrigin(value) {
     const url = new URL(value.trim());

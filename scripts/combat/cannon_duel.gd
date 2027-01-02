@@ -15,6 +15,8 @@ var contest_at: float = 0.0
 
 func setup(router: PlayerInputRouter, selections: Array[StringName], config: Dictionary = {}) -> void:
 	super.setup(router, selections, config)
+	# The exercise teaches one thing at a time.
+	overdrive_enabled = false
 	contested = bool(config.get("contested", false))
 	pickup_trial = "" if contested else str(config.get("pickup_trial", ""))
 	parts.aimed_salvage = pickup_trial == "aim"

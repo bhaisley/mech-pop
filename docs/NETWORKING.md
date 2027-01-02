@@ -26,7 +26,7 @@ The game does not include a permanent public matchmaking service. Deployments an
 - A disconnected party's slots are reserved for 20 seconds and temporarily driven by bots. Rejoining with the same local player count reclaims those slots.
 - Host migration is not implemented. Server loss or stale match state produces a recovery message.
 
-Build 16 uses protocol **4**, ruleset **mech-pop-0.2-network-4.0**, state format **2**. Print the exact content fingerprint with:
+Build 16 uses protocol **4**, ruleset **mech-pop-0.2-network-4.0**, state format **2**. Version 0.8.0 uses protocol **5**, ruleset **mech-pop-0.8-overdrive**, state format **3**. Both ends must match. Print the exact content fingerprint with:
 
 ```sh
 godot --headless --path . -- --network-info

@@ -1,6 +1,7 @@
 extends Node
 
 const CannonDuel := preload("res://scripts/combat/cannon_duel.gd")
+const Gauntlet := preload("res://scripts/combat/gauntlet.gd")
 const WebFriends := preload("res://web_friends.gd")
 const WebInput := preload("res://web_input.gd")
 var page: JavaScriptObject
@@ -12,6 +13,8 @@ var preferred_mech: StringName
 var session: MatchSession
 var session_online: bool = false
 var events: Array[Dictionary] = []
+var slow_motion: bool = false
+var slow_until: int = 0
 
 func _ready() -> void:
 	page = JavaScriptBridge.get_interface("MechBridge")
@@ -54,7 +57,9 @@ func _receive(args: Array) -> void:
 			router.clear_state()
 		"pause":
 			if link.active: link.suspended_local = bool(message.value)
-			elif session: session.paused = bool(message.value)
+			elif session:
+				session.paused = bool(message.value)
+				slow_until = 0
 			router.clear_state()
 		"friend":
 			_clear_match()
@@ -75,6 +80,8 @@ func _receive(args: Array) -> void:
 		"launch": link.launch_room()
 
 func _clear_match() -> void:
+	slow_until = 0
+	Engine.time_scale = 1.0
 	if session:
 		link.detach_match()
 		session.simulation_enabled = false
@@ -93,15 +100,21 @@ func _begin(config: Dictionary) -> void:
 	if duel:
 		roster = [&"nova", &"terra"]
 		config = config.merged({"stage": "skyport", "duration": 90.0}, true)
-	elif roster.size() != (2 if link.friend_duel else 4): return
+	var run: bool = not link.active and not duel and config.get("mode", "") == "gauntlet"
+	if run:
+		config["bout"] = clampi(int(config.get("bout", 0)), 0, Gauntlet.BOUTS.size() - 1)
+		config["stage"] = Gauntlet.BOUTS[config.bout].stage
+		if roster.size() != Gauntlet.roster_size(config.bout): return
+	elif not duel and roster.size() != (2 if link.friend_duel else 4): return
 	router.clear_state()
-	session = CannonDuel.new() if duel else MatchSession.new()
+	session = CannonDuel.new() if duel else (Gauntlet.new() if run else MatchSession.new())
+	slow_motion = not link.active and bool(config.get("slow_motion", false))
 	add_child(session)
 	session_online = link.active
 	session.setup(router, roster, config)
 	session.combat_event.connect(_event)
 	if link.active: link.bind_match(session)
-	page.started(JSON.stringify({"stage": config.stage, "characters": roster, "online": link.active, "duel": duel, "contested": duel and session.contested, "pickupTrial": session.pickup_trial if duel else "", "friend": link.friend_duel, "duration": session.duration, "devices": router.devices.slice(0, roster.size())}))
+	page.started(JSON.stringify({"stage": config.stage, "characters": roster, "online": link.active, "duel": duel, "contested": duel and session.contested, "pickupTrial": session.pickup_trial if duel else "", "friend": link.friend_duel, "gauntlet": run, "bout": config.get("bout", -1) if run else -1, "scales": session.fighters.map(func(f: Fighter) -> float: return f.body_scale), "duration": session.duration, "devices": router.devices.slice(0, roster.size())}))
 
 func _lobby() -> void:
 	if not page: return
@@ -121,7 +134,7 @@ func _event(kind: StringName, data: Dictionary) -> void:
 		event["attackId"] = String(data.attack.id)
 		event["special"] = bool(data.get("special", false))
 		if kind == &"attack_active" and data.get("fighter") is Fighter:
-			var area: Rect2 = data.attack.hit_rect(data.fighter.position, data.fighter.facing)
+			var area: Rect2 = data.fighter.attack_rect(data.attack, data.fighter.position)
 			event["hitX"] = area.get_center().x
 			event["hitY"] = area.get_center().y
 			event["hitW"] = area.size.x
@@ -137,6 +150,7 @@ func _event(kind: StringName, data: Dictionary) -> void:
 		event["fromX"] = data.origin.x
 		event["fromY"] = data.origin.y
 	if kind == &"core_pop":
+		_linger(data)
 		event["credited"] = data.credited
 		# Pre-duel room servers sent the KO position but no explicit cause.
 		event["ringOut"] = data.ring_out if data.has("ring_out") else session.stage.is_outside(data.position + Vector2(0, 100))
@@ -146,11 +160,21 @@ func _event(kind: StringName, data: Dictionary) -> void:
 	event["y"] = where.y
 	events.append(event)
 
+func _linger(data: Dictionary) -> void:
+	# Dwell on a KO only when a person was part of it, and longest on a decisive one.
+	if not slow_motion: return
+	var people: Array = [data.fighter.slot, data.credited].filter(func(slot: int) -> bool: return slot >= 0 and router.devices[slot] != PlayerInputRouter.BOT)
+	var decisive: bool = session is Gauntlet and session.decisive
+	if people.is_empty() and not decisive: return
+	Engine.time_scale = 0.16 if decisive else 0.24
+	slow_until = Time.get_ticks_msec() + (850 if decisive else 330)
+
 func _part(fighter: Fighter, slot: StringName) -> Array:
 	var item := fighter.part(slot)
 	return [String(item.definition.id), snappedf(item.condition, 0.1)] if item else ["", 0]
 
 func _process(delta: float) -> void:
+	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= slow_until: Engine.time_scale = 1.0
 	if not session or not page or (session_online and not link.active): return
 	if link.friend_duel and not link.authority and session.phase == &"results" and link.last_reported_round != link.round_number: return
 	var frames: Array = []
@@ -178,6 +202,7 @@ func _process(delta: float) -> void:
 			"dead": not f.alive(), "safe": f.invulnerable > 0.0, "core": snappedf(f.core, 0.1),
 			"weapon": _part(f, &"weapon_arm"), "shell": _part(f, &"shell"),
 			"score": f.score, "steals": f.steals, "breaks": f.parts_broken, "pops": f.pops,
+			"charge": snappedf(f.overdrive, 0.1), "burn": snappedf(f.overdrive_time, 0.01),
 			"special": f.special_cooldown, "damage": f.damage_done,
 		})
 	var loose: Array = []
@@ -195,6 +220,9 @@ func _process(delta: float) -> void:
 		"winners": session.winners() if session.phase == &"results" else [],
 	}
 	if link.friend_duel: frame["setWins"] = link.set_wins
+	if session is Gauntlet:
+		frame["stocks"] = session.stocks
+		frame["outcome"] = session.outcome
 	if session is CannonDuel:
 		frame["duelStep"] = session.objective
 		frame["duelReason"] = session.ended_reason

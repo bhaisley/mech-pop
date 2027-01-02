@@ -9,8 +9,8 @@ var active: bool = false
 var font: Font = preload("res://ui/fonts/BarlowCondensed-Bold.ttf")
 const STICK_RADIUS: float = 116.0
 const BUTTON_RADIUS: float = 59.0
-const ACTION_ORDER: Array[StringName] = [&"dodge", &"special", &"salvage", &"light", &"heavy", &"jump"]
-const TITLES := {&"dodge": "DODGE", &"special": "SPECIAL", &"salvage": "SALVAGE", &"light": "LIGHT", &"heavy": "BREAK", &"jump": "JUMP"}
+const ACTION_ORDER: Array[StringName] = [&"dodge", &"special", &"salvage", &"light", &"heavy", &"jump", &"overdrive"]
+const TITLES := {&"dodge": "DODGE", &"special": "SPECIAL", &"salvage": "SALVAGE", &"light": "LIGHT", &"heavy": "BREAK", &"jump": "JUMP", &"overdrive": "POWER"}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -43,7 +43,12 @@ func stick_center() -> Vector2:
 
 func action_center(action: StringName) -> Vector2:
 	var index: int = ACTION_ORDER.find(action)
+	if index == 6: return Vector2(1744, reference_size().y - 570)
 	return Vector2(1438 + (index % 3) * 153, reference_size().y - (422 if index < 3 else 274))
+
+func overdrive_ready() -> bool:
+	var slot: int = router.devices.find(PlayerInputRouter.TOUCH)
+	return app.session != null and slot >= 0 and slot < app.session.fighters.size() and app.session.fighters[slot].can_overdrive()
 
 func feed_touch(index: int, pixel_position: Vector2, pressed: bool, dragging: bool = false) -> bool:
 	if not pressed:
@@ -65,6 +70,7 @@ func feed_touch(index: int, pixel_position: Vector2, pressed: bool, dragging: bo
 		_move_stick(at)
 		return true
 	for action in ACTION_ORDER:
+		if action == &"overdrive" and not overdrive_ready(): continue
 		if at.distance_to(action_center(action)) <= BUTTON_RADIUS * 1.1:
 			fingers[index] = action
 			router.set_touch_action(action, true)
@@ -104,7 +110,8 @@ func _draw() -> void:
 	draw_line(center - Vector2(0, 73), center + Vector2(0, 73), Color(0.7, 0.9, 1, 0.25), 2)
 	draw_circle(center + stick_offset * 0.62, 43, Color(0.68, 0.89, 0.97, 0.72))
 	for action in ACTION_ORDER:
-		var tint: Color = Color("ffdf65") if action == &"salvage" else (Color("ff93c5") if action == &"special" else Color("bce5f3"))
+		if action == &"overdrive" and not overdrive_ready(): continue
+		var tint: Color = Color("ff9d4d") if action == &"overdrive" else Color("ffdf65") if action == &"salvage" else (Color("ff93c5") if action == &"special" else Color("bce5f3"))
 		_button(action_center(action), BUTTON_RADIUS, TITLES[action], tint, fingers.values().has(action))
 
 func _button(at: Vector2, radius: float, text: String, tint: Color, held: bool) -> void:

@@ -704,6 +704,27 @@ window.MechCatalog = {
 		}
 	},
 	"moves": {
+		"overdrive_burst": {
+			"kind": "special",
+			"weapon": "",
+			"delivery": "melee",
+			"breaker": false,
+			"startup": 0.0,
+			"active": 0.05,
+			"recovery": 0.0,
+			"offset": [
+				0.0,
+				0.9
+			],
+			"size": [
+				5.4,
+				4.2
+			],
+			"radius": [
+				0.48,
+				0.34
+			]
+		},
 		"nova_light": {
 			"kind": "light",
 			"weapon": "",
@@ -2070,6 +2091,140 @@ window.MechCatalog = {
 				0.7
 			],
 			"delay": 0.48
+		}
+	},
+	"gauntlet": {
+		"bouts": [
+			{
+				"name": "Warm-up",
+				"stage": "skyport",
+				"rivals": 1,
+				"level": 0,
+				"stocks": 1,
+				"soft": 3.0,
+				"hit": 0.6
+			},
+			{
+				"name": "Two on one",
+				"stage": "neon_alley",
+				"rivals": 2,
+				"level": 0,
+				"stocks": 1,
+				"soft": 3.2,
+				"hit": 0.42
+			},
+			{
+				"name": "Scrap duel",
+				"stage": "junk_fields",
+				"rivals": 1,
+				"level": 1,
+				"stocks": 2,
+				"soft": 3.8,
+				"hit": 0.7
+			},
+			{
+				"name": "Crossfire",
+				"stage": "tideglass_station",
+				"rivals": 2,
+				"level": 1,
+				"stocks": 1,
+				"soft": 3.2,
+				"hit": 0.44
+			},
+			{
+				"name": "Swarm",
+				"stage": "blossom_core",
+				"rivals": 3,
+				"level": 0,
+				"stocks": 1,
+				"soft": 3.6,
+				"hit": 0.3
+			},
+			{
+				"name": "Ace hunter",
+				"stage": "aurora_relay",
+				"rivals": 1,
+				"level": 2,
+				"stocks": 2,
+				"soft": 2.8,
+				"hit": 0.8
+			},
+			{
+				"name": "Last stand",
+				"stage": "cinder_foundry",
+				"rivals": 3,
+				"level": 1,
+				"stocks": 1,
+				"soft": 3.5,
+				"hit": 0.28
+			},
+			{
+				"name": "Titan",
+				"stage": "reactor_ring",
+				"rivals": 1,
+				"level": 2,
+				"stocks": 2,
+				"soft": 1.7,
+				"hit": 0.9,
+				"titan": true
+			}
+		],
+		"perks": {
+			"servo": {
+				"name": "Servo Legs",
+				"text": "Move 12% faster on the ground and in the air.",
+				"max": 3
+			},
+			"breaker": {
+				"name": "Breaker Coils",
+				"text": "Wear enemy parts down 35% faster.",
+				"max": 3
+			},
+			"hotcore": {
+				"name": "Hot Core",
+				"text": "Deal 18% more Core damage.",
+				"max": 3
+			},
+			"plating": {
+				"name": "Thick Plating",
+				"text": "Take 15% less Core damage.",
+				"max": 3
+			},
+			"dynamo": {
+				"name": "Dynamo",
+				"text": "Charge Overdrive 40% faster.",
+				"max": 2
+			},
+			"longburn": {
+				"name": "Long Burn",
+				"text": "Overdrive lasts 3 seconds longer.",
+				"max": 2
+			},
+			"cycler": {
+				"name": "Rapid Cycler",
+				"text": "Specials recharge 30% faster.",
+				"max": 2
+			},
+			"jets": {
+				"name": "Spare Jets",
+				"text": "Gain one more jump in midair.",
+				"max": 1
+			},
+			"coupler": {
+				"name": "Fresh Couplers",
+				"text": "Stolen parts mount at full condition.",
+				"max": 1
+			},
+			"scrapheart": {
+				"name": "Scrap Heart",
+				"text": "Every KO you land restores 35 Core.",
+				"max": 2
+			},
+			"spare": {
+				"name": "Spare Core",
+				"text": "Gain one more life for this run.",
+				"max": 2
+			}
 		}
 	}
 };

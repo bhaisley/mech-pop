@@ -155,10 +155,15 @@ func _on_event(kind: StringName, payload: Dictionary) -> void:
 	elif kind == &"attack_active":
 		if payload.attack.delivery not in [&"cannon", &"rail", &"field"]:
 			var fighter: Fighter = payload.fighter
-			var hit: Rect2 = payload.attack.hit_rect(fighter.position, fighter.facing)
+			var hit: Rect2 = fighter.attack_rect(payload.attack, fighter.position)
 			slash(hit.get_center(), fighter.data.energy, fighter.facing, payload.attack.breaker or payload.special)
 		else:
 			burst(payload.fighter.position + Vector2(payload.fighter.facing * 150, -100), payload.fighter.data.energy, 8, 0.2)
+	elif kind == &"overdrive":
+		burst(payload.position, payload.fighter.data.energy, 20, 0.5)
+		callout(payload.position + Vector2(0, -130), "OVERDRIVE!", Color("ffe98a"), 1.0)
+		camera.shake = 0.18
+		shockwave(payload.position, payload.fighter.data.energy, 0.5, 2.7)
 	elif kind == &"parry":
 		shockwave(payload.position,Color("ffd474"),0.18,0.66)
 	elif kind == &"magnet_reel":

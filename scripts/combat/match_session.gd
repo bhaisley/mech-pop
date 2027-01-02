@@ -27,6 +27,10 @@ var final_warning_sent: bool = false
 var component_wear_scale: float = 0.18
 var command_source: Callable
 var replica: bool = false
+var overdrive_enabled: bool = true
+var pending_bursts: Array[Fighter] = []
+# Empty means everyone for themselves. Otherwise one entry per slot.
+var teams: Array[int] = []
 
 func setup(router: PlayerInputRouter, selections: Array[StringName], config: Dictionary = {}) -> void:
 	input_router = router
@@ -46,7 +50,7 @@ func setup(router: PlayerInputRouter, selections: Array[StringName], config: Dic
 		add_child(fighter)
 		fighter.reset_at(stage.spawn_point(slot))
 		fighter.facing = 1.0 if slot % 2 == 0 else -1.0
-		fighter.brain = BotBrain.new(1337 + slot * 7919, int(config.get("difficulty", 1)))
+		fighter.brain = BotBrain.new(1337 + slot * 7919 + int(config.get("seed", 0)), int(config.get("difficulty", 1)))
 		fighters.append(fighter)
 		parts.create_native(fighter)
 	if bool(config.get("skip_intro", false)):
@@ -96,6 +100,7 @@ func step(delta: float) -> void:
 			claim_requests.append(fighter)
 	# Snapshot all eligible contacts before applying damage, allowing fair trades.
 	var contacts: Array[Dictionary] = collect_melee_contacts()
+	_collect_bursts(contacts)
 	_step_projectiles(delta, contacts)
 	for contact in contacts:
 		var victim: Fighter = contact.target
@@ -116,6 +121,18 @@ func step(delta: float) -> void:
 		match_finished.emit()
 	tick_completed.emit()
 
+func hostile(source: Fighter, target: Fighter) -> bool:
+	return source != target and (teams.is_empty() or teams[source.slot] != teams[target.slot])
+
+func _collect_bursts(contacts: Array[Dictionary]) -> void:
+	for source in pending_bursts:
+		var area: Rect2 = source.attack_rect(Fighter.BURST, source.position)
+		for target in fighters:
+			if hostile(source, target) and target.can_be_hit() and area.intersects(target.hurt_rect()):
+				var away: float = signf(target.position.x - source.position.x)
+				contacts.append({"source": source, "target": target, "attack": Fighter.BURST, "direction": away if away != 0.0 else source.facing})
+	pending_bursts.clear()
+
 func collect_melee_contacts() -> Array[Dictionary]:
 	var contacts: Array[Dictionary] = []
 	for source in fighters:
@@ -129,11 +146,11 @@ func collect_melee_contacts() -> Array[Dictionary]:
 			_on_active_attack(source)
 		if move.delivery in [&"cannon", &"snare", &"field", &"rail", &"disc", &"parry"]:
 			continue
-		var current_rect: Rect2 = move.hit_rect(source.position, source.facing)
-		var previous_rect: Rect2 = move.hit_rect(source.previous_position, source.facing)
+		var current_rect: Rect2 = source.attack_rect(move, source.position)
+		var previous_rect: Rect2 = source.attack_rect(move, source.previous_position)
 		var swept: Rect2 = current_rect.merge(previous_rect)
 		for target in fighters:
-			if target == source or not target.can_be_hit() or source.attack_hits.has(target.slot):
+			if not hostile(source, target) or not target.can_be_hit() or source.attack_hits.has(target.slot):
 				continue
 			if swept.intersects(target.hurt_rect()):
 				source.attack_hits[target.slot] = true
@@ -153,9 +170,9 @@ func _on_active_attack(fighter: Fighter) -> void:
 
 func _spawn_projectile(source: Fighter, move: AttackData, type: StringName, velocity: Vector2, lifetime: float) -> void:
 	projectile_serial += 1
-	var point: Vector2 = source.position + Vector2(source.facing * 105.0, -source.data.height * 0.57)
+	var point: Vector2 = source.position + Vector2(source.facing * 105.0 * source.body_scale, -source.data.height * 0.57)
 	if type == &"echo":
-		point = move.hit_rect(source.position, source.facing).get_center()
+		point = source.attack_rect(move, source.position).get_center()
 	projectiles.append({"uid": projectile_serial, "source": source, "attack": move, "type": type, "position": point, "previous": point, "velocity": velocity, "remaining": lifetime, "age": 0.0, "facing": source.facing, "hits": {}, "pulsed": false})
 	if projectiles.size() > 24:
 		projectiles.pop_front()
@@ -211,7 +228,7 @@ func _step_projectiles(delta: float, contacts: Array[Dictionary]) -> void:
 			hitbox = hitbox.merge(Rect2(projectile.previous - radius, radius * 2.0))
 			for target in fighters:
 				if projectile.type == &"echo" and not projectile.pulsed: break
-				if target == source or not target.can_be_hit() or projectile.hits.has(target.slot):
+				if not hostile(source, target) or not target.can_be_hit() or projectile.hits.has(target.slot):
 					continue
 				if hitbox.intersects(target.hurt_rect()):
 					projectile.hits[target.slot] = true
@@ -227,6 +244,9 @@ func knock_out(fighter: Fighter, credited_slot: int, ring_out: bool = false) -> 
 		return
 	var position_at_ko: Vector2 = fighter.position
 	fighter.core = 0.0
+	fighter.overdrive_time = 0.0
+	# A KO leaves some charge behind, so a mech that is losing gets its answer sooner.
+	fighter.charge_overdrive(14.0)
 	fighter.respawn_time = 2.0
 	fighter.attack = null
 	fighter.state = &"ko"

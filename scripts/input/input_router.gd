@@ -9,16 +9,16 @@ const KEYBOARD: int = -1
 const BOT: int = -2
 const REMOTE: int = -3
 const TOUCH: int = -4
-const ACTIONS: Array[StringName] = [&"jump", &"light", &"heavy", &"special", &"dodge", &"salvage"]
+const ACTIONS: Array[StringName] = [&"jump", &"light", &"heavy", &"special", &"dodge", &"salvage", &"overdrive"]
 const DEFAULT_KEYS: Dictionary = {
 	&"left": KEY_A, &"right": KEY_D, &"up": KEY_W, &"down": KEY_S,
 	&"jump": KEY_SPACE, &"light": KEY_J, &"heavy": KEY_K,
-	&"special": KEY_L, &"dodge": KEY_SHIFT, &"salvage": KEY_E,
+	&"special": KEY_L, &"dodge": KEY_SHIFT, &"salvage": KEY_E, &"overdrive": KEY_I,
 }
 const DEFAULT_BUTTONS: Dictionary = {
 	&"jump": JOY_BUTTON_A, &"light": JOY_BUTTON_X, &"heavy": JOY_BUTTON_Y,
 	&"special": JOY_BUTTON_B, &"dodge": JOY_BUTTON_LEFT_SHOULDER,
-	&"salvage": JOY_BUTTON_RIGHT_SHOULDER,
+	&"salvage": JOY_BUTTON_RIGHT_SHOULDER, &"overdrive": JOY_BUTTON_RIGHT_STICK,
 }
 
 var touch_enabled: bool = OS.has_feature("ios") or OS.get_cmdline_user_args().has("--touch-preview")
@@ -82,7 +82,8 @@ func feed_event(event: InputEvent) -> void:
 				pause_requested.emit()
 		if slot >= 0:
 			for action in ACTIONS:
-				if button_event.pressed and int(buttons_for(event.device)[action]) == button_event.button_index:
+				# Profiles saved before Overdrive have no entry for it.
+				if button_event.pressed and int(buttons_for(event.device).get(action, DEFAULT_BUTTONS[action])) == button_event.button_index:
 					edges[slot][action] = true
 	elif event is InputEventJoypadMotion:
 		var motion := event as InputEventJoypadMotion
@@ -117,6 +118,7 @@ func command_for(slot: int) -> FighterCommand:
 	command.special = bool(edges[slot].get(&"special", false))
 	command.dodge = bool(edges[slot].get(&"dodge", false))
 	command.salvage = bool(edges[slot].get(&"salvage", false))
+	command.overdrive = bool(edges[slot].get(&"overdrive", false))
 	edges[slot].clear()
 	return command
 

@@ -2,11 +2,12 @@
   'use strict';
   const oneHanded = {
     left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', jump: 'Space',
-    light: 'KeyQ', heavy: 'KeyE', special: 'KeyR', dodge: 'Shift', salvage: 'KeyF'
+    light: 'KeyQ', heavy: 'KeyE', special: 'KeyR', dodge: 'Shift', salvage: 'KeyF',
+    overdrive: 'KeyT'
   };
   const presets = {
     wasd: oneHanded,
-    classic: {...oneHanded, light: 'KeyJ', heavy: 'KeyK', special: 'KeyL', salvage: 'KeyE'}
+    classic: {...oneHanded, light: 'KeyJ', heavy: 'KeyK', special: 'KeyL', salvage: 'KeyE', overdrive: 'KeyI'}
   };
   const arrows = {left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown'};
   const keyNames = {
@@ -18,8 +19,9 @@
     NumpadDivide: 'Num /', NumpadDecimal: 'Num .', NumpadEnter: 'Num Enter'
   };
   const storageKey = 'mechpop.keyboard.v1';
-  const actions = ['jump', 'light', 'heavy', 'special', 'dodge', 'salvage'];
-  const padButtons = [0, 2, 3, 1, 4, 5];
+  const actions = ['jump', 'light', 'heavy', 'special', 'dodge', 'salvage', 'overdrive'];
+  // Overdrive answers to the right trigger or a right stick click.
+  const padButtons = [[0], [2], [3], [1], [4], [5], [7, 11]];
   const held = new Set(), states = new Map(), keys = new Map();
   let layout = 'wasd', custom = null;
   let onPause = () => {}, onMenu = () => {}, onLost = () => {}, inFight = () => false;
@@ -61,6 +63,9 @@
   }
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
+    // Layouts customized before Overdrive keep every choice and get a free key for it.
+    if (saved?.custom && !saved.custom.overdrive)
+      saved.custom.overdrive = ['KeyT', 'KeyG', 'KeyV', 'KeyI', 'KeyU', 'KeyP'].find(code => !Object.values(saved.custom).includes(code));
     if (validBindings(saved?.custom))
       custom = saved.custom;
     if (Object.hasOwn(presets, saved?.layout) || (saved?.layout === 'custom' && custom))
@@ -102,8 +107,8 @@
     selectLayout,
     bindKey
   };
-  const padLabels = {heavy: 'Y/△', salvage: 'RB/R1', special: 'B/○'};
-  const touchLabels = {heavy: 'Break', salvage: 'Salvage', special: 'Special'};
+  const padLabels = {heavy: 'Y/△', salvage: 'RB/R1', special: 'B/○', overdrive: 'RT/R2'};
+  const touchLabels = {heavy: 'Break', salvage: 'Salvage', special: 'Special', overdrive: 'Overdrive'};
   function actionLabel(device, action) {
     if (device === -1)
       return keyboard.label(action);
@@ -248,7 +253,7 @@
       s.jump = !!now[0];
       if (inFight()) {
         for (let i = 0; i < actions.length; i++)
-          if (pressed(padButtons[i]))
+          if (padButtons[i].some(pressed))
             edge(s, actions[i]);
         if (pressed(9))
           onPause();
@@ -268,6 +273,10 @@
       s.buttons = now;
     }
   }
+  function rumble(device, strong, weak, duration) {
+    const actuator = device >= 0 && pads().find(pad => pad.index === device)?.vibrationActuator;
+    actuator?.playEffect?.('dual-rumble', {duration, strongMagnitude: strong, weakMagnitude: weak})?.catch?.(() => {});
+  }
   window.addEventListener('gamepaddisconnected', e => {
     states.delete(e.gamepad.index);
     onLost(e.gamepad.index);
@@ -286,6 +295,7 @@
     read,
     pads,
     poll,
+    rumble,
     configure(handlers) {
       onPause = handlers.pause;
       onMenu = handlers.menu;

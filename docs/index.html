@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121923">
-  <meta name="description" content="Play MECH★POP. Pick one of twelve mechs, break off your rival’s gear, and steal it in a four-player arena brawl.">
+  <meta name="description" content="Play MECH★POP. Pick one of twelve mechs, break off your rival’s gear, and steal it in a four-player arena brawl. Then run the Gauntlet.">
   <title>MECH★POP — Play in your browser</title>
   <link rel="icon" href="game/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="game/style.css?v=10">
+  <link rel="stylesheet" href="game/style.css?v=11">
   <script defer src="game/vendor/three.min.js"></script>
-  <script defer src="game/catalog.js?v=8"></script>
+  <script defer src="game/catalog.js?v=11"></script>
   <script defer src="game/attack-motion.js?v=8"></script>
   <script defer src="game/lighting.js?v=10"></script>
   <script defer src="game/film.js?v=10"></script>
   <script defer src="game/renderer.js?v=10"></script>
   <script defer src="game/models.js?v=10"></script>
-  <script defer src="game/combat-effects.js?v=10"></script>
+  <script defer src="game/combat-effects.js?v=11"></script>
   <script defer src="game/arenas.js?v=10"></script>
-  <script defer src="game/controls.js?v=7"></script>
-  <script defer src="game/audio.js?v=9"></script>
+  <script defer src="game/controls.js?v=11"></script>
+  <script defer src="game/audio.js?v=11"></script>
   <script defer src="game/settings.js?v=9"></script>
-  <script defer src="game/view.js?v=10"></script>
-  <script defer src="game/game.js?v=10"></script>
+  <script defer src="game/view.js?v=11"></script>
+  <script defer src="game/gauntlet.js?v=11"></script>
+  <script defer src="game/game.js?v=11"></script>
 </head>
 <body data-screen="hangar">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -66,30 +67,33 @@
       </section>
       <section class="setup-panel" aria-label="Match settings">
         <div class="match-heading"><span class="mode-mark" aria-hidden="true">★</span><div><small>Match mode</small><h2>Pop Rush</h2></div><span class="duration" id="duration-label">3:00</span></div>
-        <p class="mode-copy">Break armor. Steal parts. Score KOs before time runs out.</p>
+        <p class="mode-copy">Break armor. Steal parts. Score KOs.</p>
         <div class="arena-label"><label>Arena</label><span id="stage-number">01 / 08</span></div>
         <div class="arena-picker"><img id="stage-thumb" src="game/assets/stages/skyport.webp" alt=""><div class="stage-name" id="stage-name">SkyPort</div><button id="prev-stage" class="arrow" aria-label="Previous arena"><svg><use href="#i-prev"/></svg></button><button id="next-stage" class="arrow" aria-label="Next arena"><svg><use href="#i-next"/></svg></button></div>
         <div class="settings-line"><label id="input-label" for="input-device">P1 input</label><select id="input-device" aria-labelledby="input-label"></select></div>
         <div class="settings-line"><label for="difficulty">Bot level</label><select id="difficulty"><option value="0">Rookie</option><option value="1" selected>Arcade</option><option value="2">Ace</option></select></div>
         <button id="start" class="primary"><svg><use href="#i-play"/></svg><span>Launch match</span><svg class="far"><use href="#i-arrow"/></svg></button>
-        <button id="friend-button" class="friend-button"><svg><use href="#i-link"/></svg>Play with a friend</button>
+        <button id="gauntlet-button" class="gauntlet-button"><span><b>The Gauntlet</b><small>8 bouts · keep what you steal</small></span><em id="gauntlet-note">Solo run</em></button>
+        <div class="social-actions">
+          <button id="friend-button" class="friend-button"><svg><use href="#i-link"/></svg>Play with a friend</button>
+          <button id="room-button" class="friend-button">Private room</button>
+        </div>
         <div class="hangar-actions">
           <button id="duel-button" class="room-button" title="Learn to steal and fire Terra’s Pile Cannon in a 1v1"><svg><use href="#i-weapon"/></svg>Practice duel</button>
           <button id="scramble-button" class="room-button" title="Fight Terra for his loose cannon">Rematch Terra</button>
-          <button id="room-button" class="room-button"><svg><use href="#i-link"/></svg>Private room</button>
         </div>
       </section>
     </div>
     <section class="roster-wrap" aria-label="Character selection"><div class="section-label"><h2>Choose your mech</h2><span id="roster-player">Player 1</span></div><div id="roster" class="roster"></div></section>
-    <footer><a href="https://github.com/bhaisley/mech-pop/releases/tag/v0.7.0-web" target="_blank" rel="noopener"><span>v0.7.0 · Studio Light ↗</span></a><a href="https://github.com/bhaisley/mech-pop" target="_blank" rel="noopener">Source & credits ↗</a></footer>
+    <footer><a href="https://github.com/bhaisley/mech-pop/releases/tag/v0.8.0-web" target="_blank" rel="noopener"><span>v0.8.0 · Overdrive ↗</span></a><a href="https://github.com/bhaisley/mech-pop" target="_blank" rel="noopener">Source & credits ↗</a></footer>
   </main>
   <section id="battle" hidden aria-label="Battle arena">
-    <div id="field"><div id="arena-matte"></div><div id="battle-mount"></div><div id="field-labels"></div><div class="battle-strip"><span id="arena-title"></span><span id="set-score" hidden></span><b id="clock">3:00</b><div class="battle-tools"><button class="plain icon fullscreen-toggle" data-fullscreen aria-label="Enter fullscreen"><svg><use href="#i-expand"/></svg></button><button id="pause" class="plain icon" aria-label="Pause match"><svg><use href="#i-pause"/></svg></button></div></div><div id="countdown" hidden></div><div id="announcement" role="status"></div>
+    <div id="field"><div id="arena-matte"></div><div id="battle-mount"></div><div id="impact" aria-hidden="true"></div><div id="field-labels"></div><div class="battle-strip"><span id="arena-title"></span><span id="set-score" hidden></span><b id="clock">3:00</b><div class="battle-tools"><button class="plain icon fullscreen-toggle" data-fullscreen aria-label="Enter fullscreen"><svg><use href="#i-expand"/></svg></button><button id="pause" class="plain icon" aria-label="Pause match"><svg><use href="#i-pause"/></svg></button></div></div><div id="countdown" hidden></div><div id="callout" role="status" hidden><b id="callout-title"></b><span id="callout-sub"></span></div><div id="announcement" role="status"></div>
       <ol id="score-feed" aria-label="Recent points" aria-live="polite" aria-relevant="additions"></ol>
       <div id="duel-guide" role="status" hidden><b id="duel-step"></b><span id="duel-hint"></span></div>
     </div>
     <div id="hud"></div>
-    <div id="touch" hidden><div class="stick" id="stick" aria-label="Move and aim"><i></i></div><div class="touch-actions"><button data-act="dodge">Dash</button><button data-act="special">Special</button><button data-act="salvage">Salvage</button><button data-act="light">Light</button><button data-act="heavy">Break</button><button data-act="jump">Jump</button></div></div>
+    <div id="touch" hidden><div class="stick" id="stick" aria-label="Move and aim"><i></i></div><div class="touch-actions"><button id="touch-overdrive" data-act="overdrive" hidden>Overdrive</button><button data-act="dodge">Dash</button><button data-act="special">Special</button><button data-act="salvage">Salvage</button><button data-act="light">Light</button><button data-act="heavy">Break</button><button data-act="jump">Jump</button></div></div>
   </section>
   <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><button id="close-dialog" class="plain icon" aria-label="Close"><svg><use href="#i-close"/></svg></button></div><div id="dialog-body"></div></dialog>
   <template id="audio-panel">

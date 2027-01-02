@@ -2,6 +2,25 @@
 
 The **native 0.2.0 preview, build 16**, shipped with eight fighters, sixteen interchangeable equipment parts and five arenas. Its release tag preserves that native build’s source. The complete private development record also retains failed investigations and raw device diagnostics.
 
+## Overdrive browser release 0.8.0
+
+Checked on Linux with Godot 4.7.2 and headless Chromium using software rendering.
+
+- All Godot suites pass: systems (89 checks), expansion (1,774), Overdrive (45), Cannon Duel (51), network state (83), arenas (112), touch controls (20), front end (19), controller menus (68), room errors (5), music, compilation and a three-round bot match.
+- `tests/test_browser_gauntlet.cjs` plays the Gauntlet in the browser. It covers a cleared bout, the upgrade choice, a stolen arm carried into the next bout, a timeout and retry, a lost run, the Titan finish, saved records, Overdrive from the keyboard and the touch button, the Pop Rush results and the control list. Result screens rewrite the final simulation frame, so they check the interface and not a full eight-bout playthrough.
+- `tests/test_browser_friend.cjs` connects two isolated browser contexts over WebRTC and fights until Overdrive fires on both. It relays signaling locally and does not contact PeerServer Cloud.
+- `tests/test_browser_render.cjs` still passes with and without floating-point targets.
+- `tests/measure_balance.gd` sends an Arcade bot with no upgrades through each bout. In ten tries it cleared bouts one to eight 10, 8, 5, 9, 6, 9, 6 and 3 times. Bouts averaged 47 to 112 seconds.
+
+Not checked for this release: a physical controller’s rumble and triggers, a physical phone or tablet, frame timing on a real GPU, a hosted four-seat private room, and new native Mac or iPad packages.
+
+Serve the game, then run the browser tests with its URL.
+
+```sh
+node tests/test_browser_gauntlet.cjs http://127.0.0.1:8740/
+node tests/test_browser_friend.cjs http://127.0.0.1:8740/
+```
+
 ## Studio Light browser release 0.7.0
 
 [Compare matched frames in the browser](https://bhaisley.github.io/mech-pop/studio-light/) or see the [rendering guide](RENDERING.md) for quality settings and lighting sources.

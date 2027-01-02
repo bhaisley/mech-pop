@@ -330,7 +330,10 @@
       if (!f || !slot)
         return;
       const tint = MechCatalog.mechs[f.id].energy;
-      if (e.kind === 'core_pop')
+      if (e.kind === 'overdrive') {
+        seal(e, data.time, 4, 0xffe27a, 3.1, 2.6, .55);
+        seal(e, data.time, 2, tint, 3.4, 3.0, .42);
+      } else if (e.kind === 'core_pop')
         seal(e, data.time, 4, tint, 2.25, 2.10, .60);
       else if (e.kind === 'part_pop')
         seal(e, data.time, 3, MechCatalog.parts[e.part]?.energy || tint, 1.10, .99, .38);
@@ -362,7 +365,8 @@
       const shot = ['fire', 'cast', 'guard', 'toss'].includes(id);
       const shape = move.delivery === 'repair' ? 'pulse' : shot ? 'muzzle' : id;
       const muzzle = shape === 'muzzle', dir = e.facing || f.facing;
-      const rectWidth = move.size[0], rectHeight = move.size[1];
+      // The simulation reports the real contact box, which is larger on a Titan.
+      const rectWidth = e.hitW ? e.hitW / 100 : move.size[0], rectHeight = e.hitH ? e.hitH / 100 : move.size[1];
       const stroke = slot.stroke;
       stroke.geometry = shapes[shape];
       stroke.visible = true;
@@ -485,8 +489,8 @@
               m.y = at.y;
             }
           } else if (same && age <= m.active) {
-            m.x = f.x / 100 + m.dir * (motion.definition.offset[0] - m.width / 2);
-            m.y = -f.y / 100 + motion.definition.offset[1];
+            m.x = f.x / 100 + m.dir * (motion.definition.offset[0] * unit.bodyScale - m.width / 2);
+            m.y = -f.y / 100 + motion.definition.offset[1] * unit.bodyScale;
           }
           // The broad follow-through sits behind the opaque fighter silhouette.
           // The physical blade edge above keeps its own depth through the swing.
